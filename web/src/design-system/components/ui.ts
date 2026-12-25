@@ -15,7 +15,8 @@ document.addEventListener("change", e => { const t = e.target as HTMLElement; if
 document.addEventListener("input", e => { const t = e.target as HTMLElement; if (t.dataset?.i) run(t.dataset.i, (t as any).value, t); });
 
 const I: Record<string, string> = {
-  hoje: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', planos: '<path d="M3 12h18M6 7v10M18 7v10M3.5 9.5v5M20.5 9.5v5"/>', prog: '<path d="M4 4v16h16M7 15l4-5 3 3 5-7"/>',
+  search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', star: '<path d="M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.600L12 16.600l-5.100 2.800L8 13.800 3.800 9.900l5.700-.7z"/>',
+  hoje: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', treinos: '<path d="M3 12h18M6 7v10M18 7v10M3.5 9.5v5M20.5 9.5v5"/>', prog: '<path d="M4 4v16h16M7 15l4-5 3 3 5-7"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', down: '<path d="M6 9l6 6 6-6"/>', next: '<path d="M9 5l7 7-7 7"/>', prev: '<path d="M15 5l-7 7 7 7"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', dn: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   note: '<path d="M5 4h14v11l-5 5H5zM14 20v-5h5M8 9h8M8 13h4"/>', info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.6v.2"/>', swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   edit: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', trash: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>', copy: '<path d="M8 8h11v12H8zM5 16V4h11"/>', share: '<path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', play: '<path d="M8 5l11 7-11 7z"/>', heart: '<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.400-7 10-7 10z"/>', watch: '<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7l.6-4h4.800L15 7M9 17l.6 4h4.800l.6-4"/>'
@@ -46,7 +47,7 @@ export const sheetOpen = () => stack.length > 0;
 export function redrawKey(key: string) { stack.forEach((s, i) => { if (s.key === key) draw(i); }); }
 on({ close: () => closeSheet() });
 document.addEventListener("click", e => { const t = e.target as HTMLElement; if (t.parentElement?.id === "sheets" && stack.length && !stack[stack.length - 1].keep) closeSheet(); });
-export const head = (t: string, sub = "") => `<div class="row"><div class="g col"><h2>${t}</h2>${sub ? `<span class="md sec">${sub}</span>` : ""}</div><button class="ico" data-a="close" aria-label="Fechar">${icon("x")}</button></div>`;
+export const head = (t: string, sub = "") => `<div class="row"><div class="g col"><h1 style="font-size:26px">${t}</h1>${sub ? `<span class="md sec">${sub}</span>` : ""}</div><button class="ico" data-a="close" aria-label="Fechar">${icon("x")}</button></div>`;
 export function confirm(t: string, sub: string, yes: string, fn: () => void, danger = true) {
   sheet(() => `${head(t)}<p class="sec">${sub}</p><button class="btn ${danger ? "" : ""}" ${danger ? 'style="background:var(--danger);color:var(--bg-surface)"' : ""} data-a="confirm-yes">${yes}</button><button class="btn alt" data-a="close">Cancelar</button>`, { key: "confirm" });
   on({ "confirm-yes": () => { closeSheet(); fn(); } });

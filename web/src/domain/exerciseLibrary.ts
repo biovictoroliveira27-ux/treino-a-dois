@@ -1,4 +1,5 @@
 import { norm, slug } from "./util";
+import { RAW2, TIPS } from "./library2";
 
 export type Muscle = "peito" | "costas" | "quadriceps" | "posterior" | "gluteo" | "ombro" | "biceps" | "triceps" | "core" | "panturrilha";
 export const MUSCLES: Record<Muscle, string> = { peito: "Peito", costas: "Costas", quadriceps: "Quadríceps", posterior: "Posterior de coxa", gluteo: "Glúteo", ombro: "Ombro", biceps: "Bíceps", triceps: "Tríceps", core: "Core", panturrilha: "Panturrilha" };
@@ -8,6 +9,10 @@ export interface Exercise {
   /** kg, br (barras da polia) ou medida sem carga: reps, s, m */ unit: "kg" | "br" | "reps" | "s" | "m";
   /** evitar na gestação sem liberação da obstetra (barriga para baixo, deitada reta, flexão de tronco, impacto ou equilíbrio) */ avoid?: boolean;
   custom?: boolean;
+  /** exercício do banco alterado pelo casal */ edited?: boolean;
+  hidden?: boolean;
+  /** link próprio; sem ele, abre a busca no YouTube */ video?: string;
+  tip?: string;
 }
 
 // id | nome | grupo | secundário | equipamento | padrão | unidade | ! = não sugerir na gestação
@@ -152,22 +157,28 @@ caminhada-fazendeiro|Caminhada do fazendeiro|core|Antebraço, trapézio|Halteres
 mala|Caminhada com um halter só (mala)|core|Antebraço|Halteres|carregar|kg|
 `;
 
-export const BASE: Exercise[] = RAW.trim().split("\n").map(l => {
+const tips: Record<string, string> = {}; TIPS.trim().split("\n").forEach(l => { const i = l.indexOf("|"); tips[l.slice(0, i)] = l.slice(i + 1); });
+export const BASE: Exercise[] = (RAW.trim() + "\n" + RAW2.trim()).split("\n").map(l => {
   const [id, name, muscle, sec, equip, pat, unit, av] = l.split("|");
-  return { id, name, muscle: muscle as Muscle, sec, equip, pat, unit: unit as any, ...(av === "!" ? { avoid: true } : {}) };
+  return { id, name, muscle: muscle as Muscle, sec, equip, pat, unit: unit as any, ...(av === "!" ? { avoid: true } : {}), ...(tips[id] ? { tip: tips[id] } : {}) };
 });
 
 let byId = new Map<string, Exercise>();
 let byName = new Map<string, Exercise>();
-let customs: Exercise[] = [];
+let all: Exercise[] = [];
+/** Documentos do casal: exercícios novos e versões editadas dos que já vêm no app (mesmo id, então o histórico continua). */
 export function setCustom(list: Exercise[]) {
-  customs = list;
-  byId = new Map(); byName = new Map();
-  [...customs, ...BASE].forEach(e => { byId.set(e.id, e); byName.set(norm(e.name), e); });
+  const mine = new Map(list.map(e => [e.id, e]));
+  all = [...list.filter(e => !BASE.some(b => b.id === e.id)), ...BASE.map(b => mine.has(b.id) ? { ...b, ...mine.get(b.id)! } : b)];
+  byId = new Map(all.map(e => [e.id, e])); byName = new Map();
+  // O nome original continua valendo para importar planos, mesmo depois de renomear
+  BASE.forEach(e => byName.set(norm(e.name), byId.get(e.id)!)); all.forEach(e => byName.set(norm(e.name), e));
 }
 setCustom([]);
+export const original = (id: string) => BASE.find(e => e.id === id);
 
-export const allExercises = () => [...customs, ...BASE];
+export const allExercises = () => all.filter(e => !e.hidden);
+export const hiddenExercises = () => all.filter(e => e.hidden);
 export const getEx = (id: string): Exercise => byId.get(id) || { id, name: id.replace(/-/g, " "), muscle: "core", sec: "", equip: "", pat: "?", unit: "kg", custom: true };
 export const hasEx = (id: string) => byId.has(id);
 export const findByName = (name: string) => byName.get(norm(name));
@@ -231,17 +242,19 @@ export function guessMuscle(name: string): Muscle {
   return (t.find(([r]) => r.test(n)) || [null, "core"])[1] as Muscle;
 }
 
-export function search(q: string, muscle?: string) {
+export const EQUIPS = ["Máquina", "Halteres", "Barra", "Polia", "Smith", "Elástico", "Peso do corpo"];
+export function search(q: string, muscle?: string, equip?: string) {
   const words = norm(q).split(" ").filter(Boolean);
-  return allExercises().filter(e => (!muscle || e.muscle === muscle) && words.every(w => norm(`${e.name} ${MUSCLES[e.muscle]} ${e.equip}`).includes(w)))
+  return allExercises().filter(e => (!muscle || e.muscle === muscle) && (!equip || e.equip === equip) && words.every(w => norm(`${e.name} ${MUSCLES[e.muscle]} ${e.equip}`).includes(w)))
     .sort((a, b) => a.name.localeCompare(b.name, "pt"));
 }
 
 /** 3 a 5 substitutos: primeiro o mesmo padrão de movimento, depois o mesmo músculo. */
 export function substitutes(id: string, opts: { careful?: boolean } = {}): Exercise[] {
   const e = getEx(id), loaded = (x: Exercise) => x.unit === "kg" || x.unit === "br";
-  const ok = allExercises().filter(x => x.id !== id && x.muscle === e.muscle && !(opts.careful && (x.avoid || x.custom)));
+  const ok = allExercises().filter(x => x.id !== id && x.muscle === e.muscle && !(opts.careful && (x.avoid || x.custom || original(x.id)?.avoid)));
   const score = (x: Exercise) => (x.pat === e.pat ? 4 : 0) + (loaded(x) === loaded(e) ? 1 : 0) + (x.equip !== e.equip ? 0.5 : 0);
   return ok.sort((a, b) => score(b) - score(a)).slice(0, 5);
 }
+export const videoFor = (e: Exercise) => (/^https:\/\//.test(e.video || "") ? e.video! : videoUrl(e.name));
 export const videoUrl = (name: string) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim() + " execução");

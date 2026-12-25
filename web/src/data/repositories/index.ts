@@ -1,6 +1,7 @@
 import { S, DEL, write, put, getSessionDoc, Op } from "../syncEngine";
 import { Person, P, today, clone } from "../../domain/util";
-import { Plan, defaultPlan } from "../../domain/plan";
+import { Plan, Workout, defaultPlan } from "../../domain/plan";
+import { tpl, toWorkout } from "../../domain/workoutBank";
 import type { Exercise } from "../../domain/exerciseLibrary";
 import { setCustom } from "../../domain/exerciseLibrary";
 import { Session, derive, hasSets, statKey, PR } from "../../domain/session";
@@ -86,3 +87,21 @@ export const liveRepo = {
   react(from: Person, e: string) { put("a", "live~current", { react: { from, e, at: Date.now() } }); }
 };
 export const metaRepo = { mig: () => S.a["meta~mig"] as any };
+
+/* ---------- Banco: exercícios editados, favoritos e treinos salvos pelo casal ---------- */
+export const exRepo = {
+  save(e: Exercise) { write([{ kind: "a", id: "lib~" + e.id, data: { ...e }, replace: true }]).catch(() => { }); libRepo.sync(); },
+  reset(id: string) { write([{ kind: "a", id: "lib~" + id, del: true }]).catch(() => { }); libRepo.sync(); },
+  favs: (): Record<string, boolean> => (S.a["cfg~fav"]?.ids || {}) as any,
+  fav(id: string) { const on = this.favs()[id]; put("a", "cfg~fav", { ids: { [id]: on ? DEL : true } }); }
+};
+export const bankRepo = {
+  mine: (): Workout[] => pick("wk~").map(x => x.d as any).sort((a, b) => (b.at || 0) - (a.at || 0)),
+  save(w: Workout) { write([{ kind: "a", id: "wk~" + w.id, data: { ...clone(w), at: Date.now() } as any, replace: true }]).catch(() => { }); },
+  remove(id: string) { write([{ kind: "a", id: "wk~" + id, del: true }]).catch(() => { }); }
+};
+/** Acha um treino pelo id em qualquer lugar: plano em uso, outros planos, treinos salvos ou banco do app. */
+export function findWorkout(id: string): Workout | undefined {
+  const pl = plansRepo.active(), t = id.startsWith("b-") ? tpl(id.slice(2)) : undefined;
+  return pl.workouts.find(w => w.id === id) || plansRepo.all().flatMap(p => p.workouts).find(w => w.id === id) || bankRepo.mine().find(w => w.id === id) || (t && toWorkout(t, { ela: !!pl.gest }).w);
+}

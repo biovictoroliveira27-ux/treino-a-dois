@@ -1,5 +1,5 @@
 import { call, native } from "./bridge";
-import { plansRepo, calendarRepo, sessionsRepo, statsRepo } from "../data/repositories";
+import { findWorkout, plansRepo, calendarRepo, sessionsRepo, statsRepo } from "../data/repositories";
 import { nextWorkout } from "../domain/schedule";
 import { series, fullTitle } from "../domain/plan";
 import { getEx } from "../domain/exerciseLibrary";
@@ -13,8 +13,8 @@ import { ls } from "../data/localStore";
 /** Formato lido pelo relógio 2.0 e 3.0: todos os treinos do plano, com o próximo indicado em "today". */
 export function snapshot() {
   const plan = plansRepo.active(), nx = nextWorkout(plan, calendarRepo.cal(), today()), d = today();
-  const open = sessionsRepo.recent().find(s => s.dt === d && !s.fin && plan.workouts.some(w => w.id === s.w));
-  return { v: 2, app: 5, date: d, role: role(), updatedAt: Date.now(), today: open?.w || nx?.id || null, days: plan.workouts.map(w => {
+  const open = sessionsRepo.recent().find(s => s.dt === d && !s.fin && s.kind === "treino");
+  return { v: 2, app: 5, date: d, role: role(), updatedAt: Date.now(), today: open?.w || nx?.id || null, days: (open && !plan.workouts.some(w => w.id === open.w) ? [{ id: open.w, code: open.c, title: open.n, focus: "", items: open.items || [] } as any, ...plan.workouts] : plan.workouts).map(w => {
     const s = sessionsRepo.get(`${d}_${w.id}`), items = s?.items || w.items;
     return { id: w.id, chip: w.code, title: fullTitle(w), focus: w.focus, ex: items.map(it => { const x: any = { k: it.k, n: it.ela && it.ele && it.ela.ex === it.ele.ex ? getEx(it.ela.ex).name : it.n };
       P.forEach(p => { const o = it[p]; if (!o) return; const h = statsRepo.hist(p, o.ex), l = lastEntry(h, s?.id), log = s?.sets?.[p]?.[it.k], n = Math.max(series(o).n, ...Object.keys(log?.s || {}).map(i => +i + 1));
@@ -28,7 +28,7 @@ export function pushWatch(force = false) { if (!native() || !app.me || !S.ready)
 /** Série ou frequência cardíaca vinda do relógio. Pode ser de um dia anterior, se ele ficou longe do celular. */
 export function applyLog(l: any) {
   const p = l?.p as Person; if (!l || !P.includes(p) || !/^\d{4}-\d\d-\d\d$/.test(l.date || "") || l.date > today()) return;
-  const w = plansRepo.all().flatMap(x => x.workouts).find(x => x.id === l.day); if (!w) return;
+  const w = findWorkout(l.day); if (!w) return;
   const id = `${l.date}_${w.id}`, s = sessionsRepo.get(id) as Session | undefined, patch: any = {};
   if (!s) Object.assign(patch, { id, dt: l.date, w: w.id, c: w.code, n: w.title, kind: "treino", src: "watch", items: w.items, st: l.at || Date.now() });
   if (l.hr?.avg) { const o = s?.hr?.[p]; patch.hr = { [p]: { avg: Math.round(l.hr.avg), max: Math.max(Math.round(l.hr.max), o?.max || 0) } }; }

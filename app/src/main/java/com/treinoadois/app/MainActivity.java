@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
                 .build();
 
         web = new WebView(this);
-        web.setBackgroundColor(isNight() ? Color.parseColor("#0D1110") : Color.parseColor("#F5F5F1"));
+        web.setBackgroundColor(isNight() ? Color.parseColor("#0E1C18") : Color.parseColor("#E9EDEB"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -191,7 +191,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String version() { return "5.0"; }
+        public String version() { return "5.1"; }
 
         /** light = série, double = recorde, strong = fim do descanso */
         @JavascriptInterface
@@ -366,8 +366,8 @@ public class MainActivity extends Activity {
     // Barra de status e de navegação nas cores do app (claro/escuro)
     private void applySystemBars() {
         boolean night = barsDark != null ? barsDark : isNight();
-        int bar = night ? Color.parseColor("#0D1110") : Color.parseColor("#F5F5F1");
-        int nav = night ? Color.parseColor("#161C1A") : Color.WHITE;
+        int bar = night ? Color.parseColor("#0E1C18") : Color.parseColor("#E9EDEB");
+        int nav = bar;
         if (web != null) web.setBackgroundColor(bar);
         getWindow().setStatusBarColor(bar);
         getWindow().setNavigationBarColor(nav);

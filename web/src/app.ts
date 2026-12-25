@@ -2,7 +2,7 @@ import type { Person } from "./domain/util";
 import { ls, prefs } from "./data/localStore";
 import { plansRepo } from "./data/repositories";
 /** Estado de navegação e de conta, compartilhado pelas telas. */
-export type Tab = "hoje" | "cal" | "planos" | "prog" | "perfil";
+export type Tab = "hoje" | "cal" | "treinos" | "prog" | "perfil";
 export const app = { tab: "hoje" as Tab, me: null as any, profile: null as any, gate: "boot" as string, gateMsg: "" };
 export const role = (): Person => (app.profile?.role === "ela" ? "ela" : "ele");
 let r = () => { }; export const setRender = (f: () => void) => { r = f; }; export const render = () => r();

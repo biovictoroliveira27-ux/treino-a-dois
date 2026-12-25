@@ -15,7 +15,7 @@ export const entryTitle = (e: { kind: string; n: string; c: string }) => (e.kind
 export function sessionDetail(s: Session) {
   return P.filter(p => countSets(s, p)).map(p => `<div class="col gap8 ${p}">${tag(p)}<div class="list">${Object.values(s.sets[p]!).filter(l => okList(l).length).map(l => { const pr = s.prs?.[p]?.some(x => x.ex === l.ex); return `<div class="row">${muscleIcon(getEx(l.ex).muscle, 32)}<div class="g col"><span>${esc(getEx(l.ex).name)}</span><span class="md sec">${setsText(okList(l), l.nk ? "nk" : l.u || "kg", l.mu)}</span></div>${pr ? `<span class="gold">${trophy()}</span>` : ""}</div>`; }).join("")}</div></div>`).join("");
 }
-export const prList = (s: Session) => P.flatMap(p => (s.prs?.[p] || []).map(x => `<div class="row"><span class="gold">${trophy(22)}</span><div class="g col"><span>${esc(getEx(x.ex).name)}</span><span class="md sec">${who(p)} · ${loadText(x.prev, x.u)} → <b>${loadText(x.kg, x.u)}</b></span></div></div>`)).join("");
+export const prList = (s: Session) => P.flatMap(p => (s.prs?.[p] || []).map(x => `<div class="row"><span class="gold">${trophy(22)}</span><div class="g col"><span>${esc(getEx(x.ex).name)}</span><span class="md sec">${who(p)}: de ${loadText(x.prev, x.u)} para <b>${loadText(x.kg, x.u)}</b></span></div></div>`)).join("");
 export const sum = (o?: Partial<Record<Person, number>>) => (o?.ela || 0) + (o?.ele || 0);
 export type E = CalEntry & { id: string };
 export { icon };

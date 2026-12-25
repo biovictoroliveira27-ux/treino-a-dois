@@ -10,7 +10,7 @@ import { weekStart, addDays } from "../src/domain/util";
 import { legacy } from "./fixture";
 
 describe("biblioteca", () => {
-  it("tem de 120 a 150 exercícios, sem id repetido", () => { expect(BASE.length).toBeGreaterThanOrEqual(120); expect(BASE.length).toBeLessThanOrEqual(150); expect(new Set(BASE.map(e => e.id)).size).toBe(BASE.length); });
+  it("tem mais de 230 exercícios, sem id repetido", () => { expect(BASE.length).toBeGreaterThanOrEqual(230); expect(new Set(BASE.map(e => e.id)).size).toBe(BASE.length); });
   it("todo exercício do plano da 4.5 existe na biblioteca", () => { const neu: string[] = []; legacyDefault().forEach(d => legacyWorkout(d, e => neu.push(e.name))); expect(neu).toEqual([]); });
   it("sempre oferece 3 a 5 substitutos do mesmo músculo", () => BASE.forEach(e => { const s = substitutes(e.id); expect(s.length, e.id).toBeGreaterThanOrEqual(3); expect(s.every(x => x.muscle === e.muscle)).toBe(true); }));
   it("na gestação não sugere exercícios a evitar", () => BASE.forEach(e => expect(substitutes(e.id, { careful: true }).some(x => x.avoid), e.id).toBe(false)));
@@ -53,4 +53,19 @@ describe("importar e exportar plano", () => {
   it("ida e volta mantém exercícios, séries e descanso", () => { const a = defaultPlan(), { plan: b, created } = parsePlan("olha:\n" + exportPlan(a) + "\nfim"); expect(created).toEqual([]); expect(b.gest).toBe(true); expect(b.workouts.map(w => w.items.map(i => [i.n, i.ela?.ex, i.ele?.ex, i.ela?.s, i.ele?.rest, i.ela?.mu, i.ele?.nk]))).toEqual(a.workouts.map(w => w.items.map(i => [i.n, i.ela?.ex, i.ele?.ex, i.ela?.s, i.ele?.rest, i.ela?.mu, i.ele?.nk]))); });
   it("aceita o código da 4.5", () => { const { plan } = parsePlan(JSON.stringify({ app: "treino-a-dois", versao: 1, days: legacyDefault() })); expect(plan.workouts[0].code).toBe("A"); expect(getEx(plan.workouts[0].items[0].ele!.ex).name).toBe("Supino reto com barra"); });
   it("explica o erro", () => { expect(() => parsePlan("nada")).toThrow(/incompleto/); expect(() => parsePlan('{"treinos":[{"titulo":"X","exercicios":[{"nome":"Y","ela":{"series":"abc"}}]}]}')).toThrow(/3 × 12/); });
+});
+import { BANK, PROGRAMS, toWorkout, minutes, tpl, GROUPS } from "../src/domain/workoutBank";
+import { setCustom, search, original, videoFor, hasEx, findByName } from "../src/domain/exerciseLibrary";
+describe("bancos", () => {
+  it("todo treino pronto usa exercícios que existem e séries válidas", () => BANK.forEach(t => { expect(GROUPS[t.group], t.id).toBeTruthy(); expect(t.items.length, t.id).toBeGreaterThan(3); t.items.forEach(i => { expect(hasEx(i.ex), `${t.id}: ${i.ex}`).toBe(true); expect(i.s).toMatch(/^\d+ × \d+/); expect(i.rest).toBeGreaterThan(0); }); expect(new Set(t.items.map(i => i.ex)).size).toBe(t.items.length); }));
+  it("ids e códigos únicos; programas completos", () => { expect(new Set(BANK.map(b => b.id)).size).toBe(BANK.length); expect(new Set(BANK.map(b => b.code)).size).toBe(BANK.length); PROGRAMS.forEach(p => p.list.forEach(i => expect(tpl(i), i).toBeTruthy())); });
+  it("todo exercício tem instrução", () => expect(BASE.filter(e => !e.tip).map(e => e.id)).toEqual([]));
+  it("versão da gestação nunca traz exercício a evitar, nem repetido", () => BANK.forEach(t => { const { w } = toWorkout(t, { ela: true }), ids = w.items.map(i => i.ela?.ex).filter(Boolean) as string[]; ids.forEach(i => expect(getEx(i).avoid, `${t.id} ${i}`).toBeFalsy()); expect(new Set(ids).size, t.id).toBe(ids.length); expect(ids.length, t.id).toBeGreaterThan(1); w.items.forEach(i => { if (i.ela) { expect(i.ela.rest).toBeGreaterThanOrEqual(60); expect(parseInt(i.ela.s)).toBeLessThanOrEqual(3); } if (i.ele) expect(i.ele.ex).toBe(t.items[w.items.indexOf(i)].ex); }); }));
+  it("treinos de gestação não têm nada a evitar nem para ele escolher por ela", () => BANK.filter(b => b.group === "gestacao").forEach(b => b.items.forEach(i => expect(getEx(i.ex).avoid, i.ex).toBeFalsy())));
+  it("duração plausível", () => BANK.forEach(t => { const m = minutes(toWorkout(t).w); expect(m, t.id).toBeGreaterThanOrEqual(10); expect(m, t.id).toBeLessThanOrEqual(70); }));
+  it("editar um exercício do banco mantém o id, e dá para esconder e restaurar", () => {
+    setCustom([{ ...original("leg-press-45")!, name: "Leg da nossa academia", video: "https://youtu.be/x", edited: true }, { ...original("sissy")!, hidden: true }]);
+    expect(getEx("leg-press-45").name).toBe("Leg da nossa academia"); expect(videoFor(getEx("leg-press-45"))).toBe("https://youtu.be/x"); expect(videoFor(getEx("leg-press-horizontal"))).toContain("youtube.com/results"); expect(findByName("Leg press 45°")!.id).toBe("leg-press-45"); expect(search("sissy").length).toBe(0);
+    setCustom([]); expect(getEx("leg-press-45").name).toBe("Leg press 45°"); expect(search("sissy").length).toBe(1);
+  });
 });

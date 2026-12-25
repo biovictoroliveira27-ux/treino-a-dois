@@ -1,11 +1,18 @@
 import type { Muscle } from "../../domain/exerciseLibrary";
-const BACK = new Set(["costas", "posterior", "gluteo", "triceps", "panturrilha"]);
-const HI: Record<string, string> = {
-  peito: "M17 13.500h6.400v6q-4.200 1.600-6.400-1.500zM31 13.500h-6.400v6q4.200 1.600 6.400-1.500z", costas: "M17 12.500h14l1.200 5-4.200 10h-8l-4.200-10z",
-  ombro: "M12 15.500a3.600 3.600 0 0 1 5.500-3.500l-1.500 6zM36 15.500a3.600 3.600 0 0 0-5.500-3.500l1.500 6z", biceps: "M12.500 17l3 1.200-2 6.300-3-.8zM35.500 17l-3 1.200 2 6.300 3-.8z", triceps: "M12.300 16.500l3.400 1.200-2.200 7.200-3.300-.9zM35.700 16.500l-3.400 1.200 2.200 7.200 3.300-.9z",
-  core: "M20 20.500h8l-.6 10h-6.800z", quadriceps: "M16.800 33h6.600l-.8 8h-4.600zM31.200 33h-6.600l.8 8h4.600z", posterior: "M17 34.500h6.400l-.8 7h-4.600zM31 34.500h-6.400l.8 7h4.600z", gluteo: "M16.600 28.500h7v6h-7.200zM31.400 28.500h-7v6h7.200z", panturrilha: "M18 41.500h4.500l-.5 5h-3zM30 41.500h-4.500l.5 5h3z"
-};
-/** Silhueta (frente ou costas) com o grupo muscular principal em destaque. */
-export function muscleIcon(m: Muscle, size = 48, cls = "") {
-  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="6 0 36 48" aria-hidden="true"><path fill="var(--text-secondary)" opacity=".38" d="M24 1.500a4 4 0 0 1 4 4c0 2-.8 3.400-2 4.200v1.300l6 1c2.500.4 4 1.800 4.600 4l2.900 12.500-2.700.7-4.300-10-1.200 6.800.9 7-1.600 14.500h-4.400L24.600 35h-1.200l-1.600 12.500h-4.400L15.800 33l.9-7-1.200-6.800-4.300 10-2.700-.7L11.400 16c.6-2.200 2.100-3.600 4.600-4l6-1V9.700c-1.200-.8-2-2.200-2-4.200a4 4 0 0 1 4-4z"/><path fill="${cls ? "currentColor" : "var(--text-primary)"}" d="${HI[m] || HI.core}"/>${BACK.has(m) ? '<path d="M24 12v16" stroke="var(--bg-surface)" stroke-width="1"/>' : ""}</svg>`;
+import { MUSCLES } from "../../domain/exerciseLibrary";
+type Seg = [Muscle | "", string];
+// Metade direita do corpo; a esquerda é espelhada em x=50
+const FRONT: Seg[] = [["", "M50 25h5l1 6-6 3z"], ["costas", "M57 30l11 4-3 2.500H51.500z"], ["ombro", "M69.500 34.500c8 .3 12 6.500 11.500 16.500l-9-3.500c-1.500-4.500-3.500-8-6-10.500z"], ["peito", "M51 38h13.500c4 4.500 6 9 6 13.500-4 6.500-12.500 8.500-19.500 5.500z"], ["biceps", "M73 50.500l8 3c2 7.500 2 14 .3 20.500L75 72c-2-7-3-14-2-21.500z"], ["", "M75 75l6.500 1.800c3.200 8.500 5 17.500 6 26l-4.500 1c-4.500-9-7.200-18.500-8-28.800zM83.500 106l5.500-1 1.500 9.500-5 1z"], ["core", "M51 60.500c5 1.800 8.800 1 11 0l-.8 27c-2.200 6-6 10-10.200 11zM64 58.500l6-5c0 11-1.600 20-.8 30L63 89z"], ["quadriceps", "M52 101c6-3 12-7 17-14 5 13 5 33 .2 52.500L58 140.500c-4-11-6-25-6-39.500z"], ["", "M58 143.500l11-1-.8 8.500H59z"], ["panturrilha", "M59 153.500h9c3 10 2.200 22-2 34.500h-6c-2-13-3-25-1-34.500z"], ["", "M59 190.500h8l3.500 7H58z"]];
+const BACK: Seg[] = [["", "M50 25h5l1 5-6 1z"], ["costas", "M50 33l7-2 10 4-3 11.500L50 61zM52.500 62.500L65 48.500l6 5c0 10.500-4 20.500-7 27L51 84zM51 86.500l12-4 1 7.500-13 4z"], ["ombro", "M69.500 34.500c8 .3 12 6.500 11.500 16.500l-9-3.500c-1.500-4.500-3.500-8-6-10.500z"], ["triceps", "M73 50.500l8 3c2 7.500 2 14 .3 20.500L75 72c-2-7-3-14-2-21.500z"], ["", "M75 75l6.500 1.800c3.200 8.500 5 17.500 6 26l-4.500 1c-4.500-9-7.200-18.500-8-28.800zM83.500 106l5.500-1 1.500 9.500-5 1z"], ["gluteo", "M51 96.500l14-5c6 6 7 15 4 22-6 5-14 4-18 0z"], ["posterior", "M52 117.500c6 3 12 2 18-2 3 10 1 20-2 26.500H58c-4-8-6-16-6-24.500z"], ["panturrilha", "M58 145h11c4 10 2 21.500-2 31h-7c-4-10-4-20.500-2-31z"], ["", "M60 178.500h6V190l3 7.500H59z"]];
+export const BACKS = new Set<Muscle>(["costas", "triceps", "gluteo", "posterior", "panturrilha"]);
+export interface BodyOpt { load?: Partial<Record<Muscle, number>>; color?: string; tap?: string; h?: number; view?: string }
+function fig(segs: Seg[], o: BodyOpt) {
+  const max = Math.max(1, ...Object.values(o.load || {}).map(x => x || 0)), half = segs.map(([m, d]) => { const v = m ? o.load?.[m] || 0 : 0; return `<path ${m ? `class="m" ${o.tap ? `data-a="${o.tap}" data-v="${m}"` : ""}` : ""} d="${d}"${v ? ` style="fill:${o.color || "currentColor"};fill-opacity:${(0.4 + 0.6 * (v / max)).toFixed(2)}"` : ""}/>`; }).join("");
+  return `<ellipse cx="50" cy="13" rx="8.500" ry="11"/>${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g>`;
 }
+/** Frente e costas, com cada músculo pintado conforme o número de séries. */
+export function bodyMap(side: "front" | "back", o: BodyOpt) { const h = o.h || 200, on = Object.keys(o.load || {}).filter(k => (o.load as any)[k]).map(k => MUSCLES[k as Muscle]).join(", "); return `<svg class="body" width="${Math.round(h * 0.42)}" height="${h}" viewBox="8 0 84 200" ${o.tap ? `role="group" aria-label="Toque num músculo"` : `role="img" aria-label="${side === "front" ? "Frente" : "Costas"}${on ? ": " + on : ""}"`}>${fig(side === "front" ? FRONT : BACK, o)}</svg>`; }
+export const bodies = (o: BodyOpt) => `<div class="bodies">${bodyMap("front", o)}${bodyMap("back", o)}</div>`;
+const ZOOM: Record<Muscle, string> = { peito: "20 14 60 60", costas: "18 22 64 64", ombro: "14 14 72 72", biceps: "14 30 72 72", triceps: "14 30 72 72", core: "20 44 60 60", quadriceps: "18 84 64 64", posterior: "18 92 64 64", gluteo: "20 74 60 60", panturrilha: "20 136 60 60" };
+/** Recorte do corpo na região do músculo. */
+export function muscleIcon(m: Muscle, size = 48, cls = "") { return `<svg class="body ${cls}" width="${size}" height="${size}" viewBox="${ZOOM[m] || ZOOM.core}" aria-hidden="true" style="overflow:hidden">${fig(BACKS.has(m) ? BACK : FRONT, { load: { [m]: 1 } })}</svg>`; }
