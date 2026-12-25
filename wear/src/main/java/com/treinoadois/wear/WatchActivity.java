@@ -2,6 +2,7 @@ package com.treinoadois.wear;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -37,6 +38,7 @@ import com.google.android.gms.wearable.DataItem;
 import com.google.android.gms.wearable.DataMap;
 import com.google.android.gms.wearable.DataMapItem;
 import com.google.android.gms.wearable.Node;
+import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.Wearable;
 
 import org.json.JSONArray;
@@ -54,12 +56,12 @@ import java.util.Locale;
  */
 public class WatchActivity extends Activity implements DataClient.OnDataChangedListener, SensorEventListener {
     private static final String PATH_TODAY = "/spotter/today";
-    private static final int TEAL = Color.parseColor("#4CC2B4");
-    private static final int ORANGE = Color.parseColor("#F0954F");
-    private static final int GREEN = Color.parseColor("#5FB56E");
-    private static final int CARD = Color.parseColor("#22292A");
-    private static final int CARD2 = Color.parseColor("#2E3637");
-    private static final int MUTED = Color.parseColor("#9AA5A1");
+    private static final int TEAL = Color.parseColor("#3DD6C6");
+    private static final int ORANGE = Color.parseColor("#FF9654");
+    private static final int GREEN = Color.parseColor("#4ADE80");
+    private static final int CARD = Color.parseColor("#1F2724");
+    private static final int CARD2 = Color.parseColor("#34403B");
+    private static final int MUTED = Color.parseColor("#9CA8A3");
 
     private static final int HOME = 0, DAY = 1, EXERCISE = 2, SET = 3, REST = 4;
 
@@ -98,7 +100,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
         if (cached != null) { try { snap = new JSONObject(cached); } catch (Exception ignored) { } }
         sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (checkSelfPermission("android.permission.BODY_SENSORS") != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.BODY_SENSORS"}, 3);
+            requestPermissions(Build.VERSION.SDK_INT >= 33 ? new String[]{"android.permission.BODY_SENSORS", "android.permission.POST_NOTIFICATIONS"} : new String[]{"android.permission.BODY_SENSORS"}, 3);
         }
         render();
     }
@@ -154,6 +156,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
     public void onSensorChanged(SensorEvent e) {
         if (e.values.length > 0 && e.values[0] > 0) {
             heartRate = Math.round(e.values[0]);
+            if (!HeartService.running) HeartService.add(heartRate);
             if (hrView != null) hrView.setText("♥ " + heartRate + " bpm");
         }
     }
@@ -209,9 +212,86 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
             if (s.optInt("v") < 2) return;
             if (snap != null && s.optLong("updatedAt") < snap.optLong("updatedAt")) return;
             snap = s;
-            prefs().edit().putString("snap", json).apply();
+            overlayPending();
+            prefs().edit().putString("snap", snap.toString()).apply();
             if (screen == HOME || screen == DAY || screen == EXERCISE) render();
         } catch (Exception ignored) { }
+    }
+
+    private static String now() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
+
+    /** Sem o celular por perto, o plano guardado continua valendo: em um novo dia, as séries começam zeradas. */
+    private void rollDay() {
+        if (snap == null || now().equals(snap.optString("date"))) return;
+        try {
+            JSONArray ds = days();
+            for (int i = 0; i < ds.length(); i++) {
+                JSONArray ex = ds.getJSONObject(i).getJSONArray("ex");
+                for (int j = 0; j < ex.length(); j++) for (String p : new String[]{"ela", "ele"}) {
+                    JSONObject o = ex.getJSONObject(j).optJSONObject(p);
+                    JSONArray st = o == null ? null : o.optJSONArray("sets");
+                    if (st == null) continue;
+                    JSONArray done = new JSONArray(), empty = new JSONArray();
+                    for (int k = 0; k < st.length(); k++) { JSONObject x = st.optJSONObject(k); if (x != null && x.optBoolean("ok")) done.put(x); empty.put(JSONObject.NULL); }
+                    if (done.length() > 0) { o.put("last", done); o.put("ld", snap.optString("date")); }
+                    o.put("sets", empty);
+                }
+            }
+            snap.put("date", now());
+            prefs().edit().putString("snap", snap.toString()).putString("pend", "{}").apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** Séries feitas aqui que o celular ainda não confirmou continuam visíveis quando chega um plano novo. */
+    private void overlayPending() {
+        try {
+            JSONObject pend = new JSONObject(prefs().getString("pend", "{}")), keep = new JSONObject();
+            java.util.Iterator<String> it = pend.keys();
+            while (it.hasNext()) {
+                String key = it.next(); JSONObject l = pend.getJSONObject(key);
+                if (!l.optString("date").equals(snap.optString("date"))) continue;
+                JSONObject d = day(l.optString("day")); if (d == null) continue;
+                JSONArray ex = d.getJSONArray("ex");
+                for (int i = 0; i < ex.length(); i++) {
+                    if (!ex.getJSONObject(i).optString("k").equals(l.optString("k"))) continue;
+                    JSONObject o = ex.getJSONObject(i).optJSONObject(l.optString("p")); if (o == null) continue;
+                    JSONArray st = o.getJSONArray("sets"); JSONObject cur = st.optJSONObject(l.optInt("s"));
+                    boolean same = cur != null && cur.optBoolean("ok") == l.optBoolean("ok") && cur.optInt("r") == l.optInt("r") && Math.abs(cur.optDouble("kg", 0) - l.optDouble("kg", 0)) < 0.01;
+                    if (same) continue;
+                    st.put(l.optInt("s"), new JSONObject().put("kg", l.isNull("kg") ? JSONObject.NULL : l.get("kg")).put("r", l.optInt("r")).put("ok", l.optBoolean("ok")));
+                    if (l.has("u")) o.put("u", l.optString("u"));
+                    keep.put(key, l);
+                }
+            }
+            prefs().edit().putString("pend", keep.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    private String sessionKey() { return now() + "|" + dayId + "|" + role(); }
+
+    private void putHeart(JSONObject log) throws org.json.JSONException {
+        int[] hs = HeartService.stats(sessionKey());
+        if (hs != null) log.put("hr", new JSONObject().put("avg", hs[0]).put("max", hs[1]));
+    }
+
+    /** Entrega garantida: o item fica no relógio e o Android o envia quando o celular voltar a ficar por perto. */
+    private void sendLog(JSONObject log) {
+        try {
+            PutDataMapRequest r = PutDataMapRequest.create("/spotter/wlog/" + System.currentTimeMillis() + "-" + (int) (Math.random() * 1e6));
+            r.getDataMap().putString("json", log.toString());
+            Wearable.getDataClient(this).putDataItem(r.asPutDataRequest().setUrgent());
+        } catch (Exception ignored) { }
+    }
+
+    private void finishDay() {
+        try {
+            JSONObject log = new JSONObject().put("date", now()).put("day", dayId).put("p", role()).put("at", System.currentTimeMillis());
+            putHeart(log);
+            if (log.has("hr")) sendLog(log);
+        } catch (Exception ignored) { }
+        try { stopService(new Intent(this, HeartService.class)); } catch (Exception ignored) { }
+        buzz(new long[]{0, 60, 80, 60});
+        go(HOME);
     }
 
     private void send(String path, String payload) {
@@ -288,6 +368,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
     // ---------- Telas ----------
     private void render() {
         try {
+            rollDay();
             hrView = null; loadView = null; repsView = null; clockView = null;
             switch (screen) {
                 case DAY: renderDay(); break;
@@ -301,7 +382,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
         } catch (Exception e) {
             LinearLayout col = column();
             col.addView(text("Algo deu errado", 15, true, ORANGE));
-            col.addView(text(e.getClass().getSimpleName() + ": " + e.getMessage(), 11, false, MUTED), lp(6, 6));
+            col.addView(text(e.getClass().getSimpleName() + ": " + e.getMessage(), 12, false, MUTED), lp(6, 6));
             col.addView(button("Voltar ao início", CARD, v -> { screen = HOME; render(); }));
         }
     }
@@ -334,19 +415,15 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
         toggle.setTextColor(roleColor());
         col.addView(toggle, lp(4, 8));
 
-        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-        if (!today.equals(snap.optString("date")))
-            col.addView(text("Dados de outro dia. Abra o Spotter no celular para atualizar.", 12, false, MUTED), lp(0, 6));
-
         String tid = snap.optString("today", "");
         JSONObject td = day(tid);
         if (td != null) {
-            col.addView(text("HOJE", 11, true, MUTED), lp(2, 2));
+            col.addView(text("PRÓXIMO TREINO", 12, true, MUTED), lp(2, 2));
             col.addView(dayButton(td, true), lp(0, 8));
         } else {
             col.addView(text("Hoje é descanso", 15, true, Color.WHITE), lp(2, 6));
         }
-        col.addView(text("OUTROS DIAS", 11, true, MUTED), lp(4, 2));
+        col.addView(text("OUTROS TREINOS", 12, true, MUTED), lp(4, 2));
         JSONArray a = days();
         for (int i = 0; i < a.length(); i++) {
             JSONObject d = a.optJSONObject(i);
@@ -354,7 +431,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
             col.addView(dayButton(d, false), lp(0, 6));
         }
         String at = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(snap.optLong("updatedAt")));
-        col.addView(text("Sincronizado às " + at, 11, false, MUTED), lp(8, 4));
+        col.addView(text("Sincronizado às " + at, 12, false, MUTED), lp(8, 4));
         col.addView(button("Atualizar", CARD, v -> { fetch(); send("/spotter/refresh", "{}"); }));
     }
 
@@ -372,7 +449,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
         JSONObject d = day(dayId);
         if (d == null) { screen = HOME; renderHome(); return; }
         LinearLayout col = column();
-        col.addView(text(d.optString("chip"), 11, true, roleColor()));
+        col.addView(text(d.optString("chip"), 12, true, roleColor()));
         col.addView(text(d.optString("title"), 17, true, Color.WHITE), lp(2, 0));
         col.addView(text(d.optString("focus"), 12, false, MUTED), lp(0, 8));
         JSONArray ex = myEx(d);
@@ -390,6 +467,12 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
                     a == t && t > 0 ? Color.parseColor("#1E3A26") : CARD, v -> { exIdx = idx; go(EXERCISE); });
             if (a == t && t > 0) b.setTextColor(GREEN);
             col.addView(b, lp(0, 6));
+        }
+        if (dn > 0) {
+            int[] hs = HeartService.stats(sessionKey());
+            if (hs != null) col.addView(text("♥ média " + hs[0] + " · máx " + hs[1], 13, true, Color.parseColor("#F87171")), lp(4, 4));
+            Button fin = button("Finalizar treino", GREEN, v -> finishDay()); fin.setTextColor(Color.BLACK);
+            col.addView(fin, lp(6, 0));
         }
         col.addView(button("Voltar", CARD2, v -> go(HOME)), lp(6, 0));
     }
@@ -477,7 +560,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
         repsView = text("", 24, true, Color.WHITE);
         repsView.setOnClickListener(v -> { focusLoad = false; updateValues(); });
         col.addView(stepper(repsView, -1, false), lp(0, 4));
-        col.addView(text("Gire a moldura para ajustar o valor destacado", 10, false, MUTED), lp(0, 6));
+        col.addView(text("Gire a moldura para ajustar o valor destacado", 12, false, MUTED), lp(0, 6));
         updateValues();
 
         Button done = button(ok ? "Salvar" : "✓  Concluir série", GREEN, v -> saveSet(true, !ok));
@@ -512,7 +595,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
             prefs().edit().putString("snap", snap.toString()).apply();
 
             JSONObject log = new JSONObject();
-            log.put("date", snap.optString("date"));
+            log.put("date", now());
             log.put("day", dayId);
             log.put("k", e.optString("k"));
             log.put("p", role());
@@ -522,7 +605,12 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
             log.put("ok", ok);
             if (!nk) log.put("u", unit);
             log.put("at", System.currentTimeMillis());
-            send("/spotter/log", log.toString());
+            if (ok) HeartService.begin(this, sessionKey());
+            putHeart(log);
+            JSONObject pend = new JSONObject(prefs().getString("pend", "{}"));
+            pend.put(dayId + "|" + e.optString("k") + "|" + role() + "|" + setIdx, log);
+            prefs().edit().putString("pend", pend.toString()).apply();
+            sendLog(log);
         } catch (Exception ignored) { }
         buzz(new long[]{0, 40});
         int rest = p.optInt("rest", 0);
@@ -587,6 +675,7 @@ public class WatchActivity extends Activity implements DataClient.OnDataChangedL
     private TextView text(String s, int sp, boolean bold, int color) {
         TextView t = new TextView(this);
         t.setText(s);
+        t.setFontFeatureSettings("tnum");
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);

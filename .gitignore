@@ -3,3 +3,7 @@ build/
 app/build/
 local.properties
 app/src/main/assets/vendor/
+
+web/node_modules/
+web/public/vendor/
+app/src/main/assets/

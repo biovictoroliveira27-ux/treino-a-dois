@@ -1,0 +1,56 @@
+import { describe, it, expect } from "vitest";
+import { BASE, resolveLegacy, substitutes, getEx } from "../src/domain/exerciseLibrary";
+import { legacyDefault, legacyWorkout, defaultPlan, exportPlan, parsePlan } from "../src/domain/plan";
+import { suggest, isPR, allPRs, e1rm, movingAvg, unpack, packSets, bestBefore } from "../src/domain/progression";
+import { convert, buildIndexes, totalsV4, totalsV5, same } from "../src/domain/migration_v4_v5";
+import { streak, dayMark, range, GOAL0, weekMet, perfectMonth } from "../src/domain/calendar";
+import { nextWorkout, lastDone } from "../src/domain/schedule";
+import { derive } from "../src/domain/session";
+import { weekStart, addDays } from "../src/domain/util";
+import { legacy } from "./fixture";
+
+describe("biblioteca", () => {
+  it("tem de 120 a 150 exercícios, sem id repetido", () => { expect(BASE.length).toBeGreaterThanOrEqual(120); expect(BASE.length).toBeLessThanOrEqual(150); expect(new Set(BASE.map(e => e.id)).size).toBe(BASE.length); });
+  it("todo exercício do plano da 4.5 existe na biblioteca", () => { const neu: string[] = []; legacyDefault().forEach(d => legacyWorkout(d, e => neu.push(e.name))); expect(neu).toEqual([]); });
+  it("sempre oferece 3 a 5 substitutos do mesmo músculo", () => BASE.forEach(e => { const s = substitutes(e.id); expect(s.length, e.id).toBeGreaterThanOrEqual(3); expect(s.every(x => x.muscle === e.muscle)).toBe(true); }));
+  it("na gestação não sugere exercícios a evitar", () => BASE.forEach(e => expect(substitutes(e.id, { careful: true }).some(x => x.avoid), e.id).toBe(false)));
+  it("nome desconhecido vira exercício personalizado", () => { const r = resolveLegacy("Coisa Nova", "com fita"); expect(r.created).toBe(true); expect(r.ex.name).toBe("Coisa Nova (com fita)"); });
+});
+describe("progressão", () => {
+  const h = { a: { d: "2026-01-01", u: "kg", s: "20x12|20x12" }, b: { d: "2026-01-08", u: "kg", s: "22x10" }, c: { d: "2026-01-15", u: "br", s: "30x10" }, z: { d: "2026-01-22", u: "kg", s: "22x12" } };
+  it("sugere subir só com o topo da faixa em todas as séries", () => { expect(suggest({ u: "kg", sets: unpack("24x12|24x12|24x12") }, 3, 12)).toEqual({ kg: 26, inc: 2 }); expect(suggest({ u: "kg", sets: unpack("24x12|24x11|24x12") }, 3, 12)).toBeNull(); expect(suggest({ u: "kg", sets: unpack("24x12") }, 3, 12)).toBeNull(); expect(suggest({ u: "br", sets: unpack("6x12|6x12") }, 2, 12)!.kg).toBe(7); });
+  it("recorde compara só a mesma unidade e exige registro anterior", () => { expect(allPRs(h).map(x => x.id)).toEqual(["b"]); expect(isPR(h, 23, "kg")).toBe(true); expect(isPR(h, 22, "kg")).toBe(false); expect(isPR({}, 50, "kg")).toBe(false); expect(bestBefore(h, "kg", "b", "2026-01-08")).toBe(20); });
+  it("Epley, decimais e média de 7 dias", () => { expect(e1rm(30, 10)).toBe(40); expect(unpack(packSets([{ kg: 12.5, r: 8, ok: true }, { kg: null, r: 30, ok: true }]))).toEqual([{ kg: 12.5, r: 8 }, { kg: null, r: 30 }]); expect(movingAvg([{ d: "2026-01-01", v: 70 }, { d: "2026-01-07", v: 72 }, { d: "2026-01-08", v: 74 }]).map(x => x.v)).toEqual([70, 71, 73]); });
+});
+describe("migração 4.5 → 5.0", () => {
+  const docs = legacy(), frozen = JSON.stringify(docs), m = convert(docs), idx = buildIndexes(m.sessions);
+  it("os totais batem 100%", () => { const a = totalsV4(docs), b = totalsV5(m.sessions, m.weights, a.notas); expect(a.series.ela).toBeGreaterThan(300); expect(a.recordes.ele).toBeGreaterThan(20); expect(a.pesagens.ela).toBe(6); expect(b).toEqual(a); });
+  it("não altera os dados antigos e é repetível", () => { expect(JSON.stringify(docs)).toBe(frozen); const again = convert(docs); buildIndexes(again.sessions); expect(JSON.stringify(again)).toBe(JSON.stringify(m)); });
+  it("percebe quando falta uma série", () => { const c = convert(docs); const s = Object.values(c.sessions)[0], p = s.sets.ela ? "ela" : "ele"; const k = Object.keys(s.sets[p]!)[0]; delete s.sets[p]![k].s["0"]; expect(same(totalsV4(docs), totalsV5(c.sessions, c.weights, 3))).toBe(false); });
+  it("junta o mesmo exercício de dias diferentes", () => { const days = new Set(Object.values(idx.stats["ela~cadeira-extensora"]).map(e => e.w)); expect([...days].sort()).toEqual(["seg", "sex"]); });
+  it("guarda exercício inventado, órfão e o trocado", () => { expect(m.customs.map(c => c.name)).toEqual(expect.arrayContaining(["Exercício inventado do casal", "Exercício antigo dom zumbi"])); expect(idx.stats["ela~curl-up-mcgill"]).toBeTruthy(); });
+  it("une Ela e Ele no mesmo dia, com duração", () => { const s = m.sessions["2026-10-08_qui"]; expect(s.who).toEqual({ ela: true, ele: true }); expect(s.dur).toBe(3060); });
+  it("treino sem série concluída fica guardado, mas fora do calendário", () => { expect(m.sessions["2026-12-24_qui"]).toBeTruthy(); expect(idx.cal["2026-12-24"]).toBeUndefined(); });
+  it("junta anotações do mesmo exercício", () => { expect(m.notes["ela~cadeira-extensora"]).toBe("pino 6 / encosto 2"); expect(m.notes["ele~supino-reto-barra"]).toBe("banco 4"); });
+  it("documentos da 5.0 não têm campos que a 4.5 enxerga", () => Object.values(m.sessions).forEach(s => { expect("date" in s).toBe(false); expect("updatedAt" in s).toBe(false); }));
+});
+describe("sequência e calendário", () => {
+  const plan = { ...defaultPlan(), active: true }, e = (w: string, ela = true, ele = true, kind: any = "treino") => ({ w, c: w.toUpperCase(), n: w, kind, src: "x", who: { ela, ele }, at: 1 });
+  const cal: any = { "2026-12-14": { a: e("qui") }, "2026-12-16": { b: e("sex", true, false) }, "2026-12-17": { c: e("cardio", true, true, "cardio") } };
+  it("fila segue o último feito, sem depender do dia da semana", () => { expect(nextWorkout(plan, {}, "2026-12-25")!.id).toBe("qui"); expect(nextWorkout(plan, cal, "2026-12-25")!.id).toBe("sab"); expect(nextWorkout(plan, cal, "2026-12-25", "ele")!.id).toBe("sex"); expect(lastDone(plan, cal)!.date).toBe("2026-12-16"); expect(nextWorkout(plan, { "2026-12-20": { a: e("seg") } }, "2026-12-25")!.id).toBe("qui"); });
+  it("dias fixos", () => { const f: any = { ...plan, mode: "fixed" }; expect(nextWorkout(f, {}, "2026-12-25")!.id).toBe("sex"); expect(nextWorkout(f, {}, "2026-12-23")).toBeNull(); });
+  it("marcas do dia e filtro", () => { expect(dayMark(cal, "2026-12-14", "casal")).toMatchObject({ ela: true, ele: true, code: "QUI" }); expect(dayMark(cal, "2026-12-16", "ele").any).toBe(false); expect(dayMark(cal, "2026-12-17", "casal")).toMatchObject({ extra: true, ela: false }); });
+  it("resumo do mês", () => { const r = range(cal, "2026-12-01", "2026-12-31"); expect([r.ela, r.ele, r.together, r.sessions]).toEqual([3, 2, 2, 3]); expect(r.by.qui.count).toBe(1); });
+  it("semana começa na segunda", () => { expect(weekStart("2026-12-27")).toBe("2026-12-21"); expect(weekStart("2026-12-21")).toBe("2026-12-21"); });
+  it("sequência de semanas: descanso não quebra, falta quebra, atual não quebra", () => {
+    const c: any = {}, g = { ...GOAL0, ela: 1, ele: 1 }; ["2026-11-23", "2026-11-30", "2026-12-14"].forEach(d => { c[d] = { a: e("qui") }; });
+    expect(streak(c, g, "2026-12-22")).toEqual({ cur: 1, best: 2 }); expect(streak(c, { ...g, rest: { "2026-12-07": true } }, "2026-12-22")).toEqual({ cur: 3, best: 3 }); expect(weekMet(c, "2026-12-07", g)).toBe(false); expect(perfectMonth(c, { ...g, rest: { "2026-12-07": true } }, "2026-12", "2026-12-30")).toBe(false);
+  });
+  it("sessão editada troca o histórico e não conta contra si mesma", () => { const s: any = { id: "x", dt: "2026-02-01", w: "qui", c: "A", n: "A", kind: "treino", src: "active", who: {}, sets: { ele: { "0": { ex: "leg-press-45", u: "kg", s: { 0: { kg: 100, r: 10, ok: true } } } } } }; const h: any = { x: { d: "2026-02-01", u: "kg", s: "90x10" }, y: { d: "2026-01-01", u: "kg", s: "95x10" } }; expect(derive(s, () => h).prs.ele).toEqual([{ ex: "leg-press-45", kg: 100, prev: 95, u: "kg" }]); });
+  it("addDays atravessa o ano", () => expect(addDays("2026-12-31", 1)).toBe("2027-01-01"));
+});
+describe("importar e exportar plano", () => {
+  it("ida e volta mantém exercícios, séries e descanso", () => { const a = defaultPlan(), { plan: b, created } = parsePlan("olha:\n" + exportPlan(a) + "\nfim"); expect(created).toEqual([]); expect(b.gest).toBe(true); expect(b.workouts.map(w => w.items.map(i => [i.n, i.ela?.ex, i.ele?.ex, i.ela?.s, i.ele?.rest, i.ela?.mu, i.ele?.nk]))).toEqual(a.workouts.map(w => w.items.map(i => [i.n, i.ela?.ex, i.ele?.ex, i.ela?.s, i.ele?.rest, i.ela?.mu, i.ele?.nk]))); });
+  it("aceita o código da 4.5", () => { const { plan } = parsePlan(JSON.stringify({ app: "treino-a-dois", versao: 1, days: legacyDefault() })); expect(plan.workouts[0].code).toBe("A"); expect(getEx(plan.workouts[0].items[0].ele!.ex).name).toBe("Supino reto com barra"); });
+  it("explica o erro", () => { expect(() => parsePlan("nada")).toThrow(/incompleto/); expect(() => parsePlan('{"treinos":[{"titulo":"X","exercicios":[{"nome":"Y","ela":{"series":"abc"}}]}]}')).toThrow(/3 × 12/); });
+});

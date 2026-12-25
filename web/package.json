@@ -1,0 +1,21 @@
+{
+  "name": "spotter-web",
+  "private": true,
+  "version": "5.0.0",
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "dev": "npm run assets && vite",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run assets && vite build"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "firebase": "^10.14.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

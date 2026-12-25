@@ -1,6 +1,18 @@
 package com.treinoadois.app;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.util.Base64;
+import androidx.core.content.FileProvider;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Arrays;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
@@ -15,7 +27,6 @@ import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.content.SharedPreferences;
 import com.google.android.gms.wearable.MessageClient;
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.Wearable;
@@ -75,7 +86,7 @@ public class MainActivity extends Activity {
                 .build();
 
         web = new WebView(this);
-        web.setBackgroundColor(isNight() ? Color.parseColor("#121615") : Color.parseColor("#F3F4F2"));
+        web.setBackgroundColor(isNight() ? Color.parseColor("#0D1110") : Color.parseColor("#F5F5F1"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -101,10 +112,12 @@ public class MainActivity extends Activity {
         alive = true;
         // Mensagens do relógio: séries marcadas e pedidos de atualização
         watchListener = ev -> {
-            if ("/spotter/log".equals(ev.getPath())) callJs("onWatchLog", new String(ev.getData(), StandardCharsets.UTF_8));
+            if ("/spotter/log".equals(ev.getPath())) { WatchListenerService.enqueue(this, new String(ev.getData(), StandardCharsets.UTF_8)); callJs("onWatchQueue", ""); }
             else if ("/spotter/refresh".equals(ev.getPath())) callJs("onWatchRefresh", "");
         };
         try { Wearable.getMessageClient(this).addListener(watchListener); } catch (Exception ignored) { }
+        WatchListenerService.onQueue = () -> callJs("onWatchQueue", "");
+        WatchListenerService.pull(this);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
         setContentView(web);
 
@@ -174,14 +187,108 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String takeWatchQueue() {
-            SharedPreferences p = getSharedPreferences(WatchListenerService.PREFS, MODE_PRIVATE);
-            String q = p.getString("queue", "[]");
-            p.edit().remove("queue").apply();
-            return q;
+            return WatchListenerService.take(MainActivity.this);
         }
 
         @JavascriptInterface
-        public String version() { return "4.5"; }
+        public String version() { return "5.0"; }
+
+        /** light = série, double = recorde, strong = fim do descanso */
+        @JavascriptInterface
+        public void haptic(String kind) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                long[] p = "strong".equals(kind) ? new long[]{0, 450, 150, 450} : "double".equals(kind) ? new long[]{0, 60, 90, 90} : new long[]{0, 30};
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1)); else v.vibrate(p, -1);
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public void setBars(boolean dark) { runOnUiThread(() -> { barsDark = dark; applySystemBars(); }); }
+
+        /** Abre a janela do Android para escolher onde salvar o arquivo */
+        @JavascriptInterface
+        public void saveFile(String name, String mime, String text) {
+            pendingSave = text;
+            runOnUiThread(() -> {
+                try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE, name), REQ_SAVE); }
+                catch (Exception e) { callJs("onFileSaved", "erro"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void openFile() {
+            runOnUiThread(() -> {
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_OPEN); }
+                catch (Exception e) { callJs("onFileOpened", ""); }
+            });
+        }
+
+        /** Cópia extra dentro do app, feita antes da migração. Guarda as 5 últimas. */
+        @JavascriptInterface
+        public void stash(String name, String text) {
+            try {
+                File dir = new File(getFilesDir(), "backups"); dir.mkdirs();
+                write(new FileOutputStream(new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"))), text);
+                File[] all = dir.listFiles();
+                if (all != null && all.length > 5) {
+                    Arrays.sort(all, (x, y) -> Long.compare(x.lastModified(), y.lastModified()));
+                    for (int i = 0; i < all.length - 5; i++) all[i].delete();
+                }
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public void shareText(String text) {
+            runOnUiThread(() -> { try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)); } catch (Exception ignored) { } });
+        }
+
+        @JavascriptInterface
+        public void shareImage(String base64, String text) {
+            try {
+                File dir = new File(getCacheDir(), "share"); dir.mkdirs();
+                File f = new File(dir, "spotter.png");
+                try (FileOutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(base64, Base64.DEFAULT)); }
+                Uri u = FileProvider.getUriForFile(MainActivity.this, "com.treinoadois.app.files", f);
+                Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(ClipData.newRawUri("", u));
+                runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (Exception ignored) { } });
+            } catch (Exception ignored) { }
+        }
+    }
+
+    private static final int REQ_SAVE = 21, REQ_OPEN = 22;
+    private volatile String pendingSave;
+    private Boolean barsDark = null;
+
+    private static void write(OutputStream out, String text) throws IOException {
+        try (OutputStream o = out) { o.write(text.getBytes(StandardCharsets.UTF_8)); }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+        if (req == REQ_SAVE) {
+            String text = pendingSave; pendingSave = null;
+            if (u == null || text == null) { callJs("onFileSaved", "cancelado"); return; }
+            new Thread(() -> {
+                String r = "ok";
+                try { write(getContentResolver().openOutputStream(u, "wt"), text); } catch (Exception e) { r = "erro"; }
+                callJs("onFileSaved", r);
+            }).start();
+        } else if (req == REQ_OPEN) {
+            if (u == null) { callJs("onFileOpened", ""); return; }
+            new Thread(() -> {
+                String t = "";
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[16384]; int n;
+                    while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                    t = new String(b.toByteArray(), StandardCharsets.UTF_8);
+                } catch (Exception ignored) { }
+                callJs("onFileOpened", t);
+            }).start();
+        }
     }
 
     @Override
@@ -223,6 +330,7 @@ public class MainActivity extends Activity {
         foreground = true;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.cancel(1); nm.cancel(2);
+        if (web != null) { WatchListenerService.pull(this); callJs("onAppResume", ""); }
     }
 
     @Override
@@ -245,6 +353,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         alive = false;
+        WatchListenerService.onQueue = null;
         try { if (watchListener != null) Wearable.getMessageClient(this).removeListener(watchListener); } catch (Exception ignored) { }
         super.onDestroy();
     }
@@ -256,9 +365,10 @@ public class MainActivity extends Activity {
 
     // Barra de status e de navegação nas cores do app (claro/escuro)
     private void applySystemBars() {
-        boolean night = isNight();
-        int bar = night ? Color.parseColor("#121615") : Color.parseColor("#F3F4F2");
-        int nav = night ? Color.parseColor("#1B201F") : Color.WHITE;
+        boolean night = barsDark != null ? barsDark : isNight();
+        int bar = night ? Color.parseColor("#0D1110") : Color.parseColor("#F5F5F1");
+        int nav = night ? Color.parseColor("#161C1A") : Color.WHITE;
+        if (web != null) web.setBackgroundColor(bar);
         getWindow().setStatusBarColor(bar);
         getWindow().setNavigationBarColor(nav);
         View decor = getWindow().getDecorView();

@@ -22,33 +22,17 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Baixar Firebase JS
-        run: |
-          mkdir -p app/src/main/assets/vendor
-          for f in app auth firestore; do
-            curl -fsSL "https://www.gstatic.com/firebasejs/10.14.1/firebase-$f-compat.js" -o "app/src/main/assets/vendor/firebase-$f-compat.js"
-          done
-          ls -la app/src/main/assets/vendor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
-      - name: Baixar fontes (funcionam sem internet)
+      - name: Testar e montar as telas
+        working-directory: web
         run: |
-          UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-          curl -fsSL -A "$UA" "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" -o /tmp/fonts.css
-          python3 - <<'PY'
-          import re, urllib.request, os
-          css = open('/tmp/fonts.css').read()
-          out_dir = 'app/src/main/assets/vendor/fonts'; os.makedirs(out_dir, exist_ok=True)
-          blocks = re.findall(r'/\* ([a-z-]+) \*/\s*(@font-face\s*\{[^}]*\})', css)
-          keep = []
-          for k,(subset, block) in enumerate(blocks):
-              if subset not in ('latin', 'latin-ext'): continue
-              url = re.search(r'url\((https://[^)]+)\)', block).group(1)
-              name = f'f{k}.woff2'
-              urllib.request.urlretrieve(url, f'{out_dir}/{name}')
-              keep.append(block.replace(url, 'fonts/' + name))
-          open('app/src/main/assets/vendor/fonts.css', 'w').write('\n'.join(keep))
-          print(len(keep), 'fontes')
-          PY
+          npm ci
+          npm run check
+          npm test
+          npm run build
 
       - name: Compilar
         run: |
@@ -67,11 +51,15 @@ jobs:
           name: TreinoADois-apk
           path: TreinoADois.apk
 
+      # Fora da main, sai como versão de teste: o link de "última versão" continua na anterior
       - name: Publicar para download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.${{ github.run_number }}
-          name: Spotter ${{ github.run_number }}
+          tag_name: v5.0-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Spotter 5.0 (${{ github.run_number }})${{ github.ref_name != 'main' && ' teste' || '' }}
+          prerelease: ${{ github.ref_name != 'main' }}
+          make_latest: ${{ github.ref_name == 'main' }}
           files: |
             TreinoADois.apk
             Spotter.apk

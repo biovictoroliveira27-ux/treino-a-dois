@@ -1,0 +1,16 @@
+:root{
+  --bg-canvas:#F5F5F1;--bg-surface:#FFFFFF;--bg-surface-2:#EBECE6;--text-primary:#141917;--text-secondary:#525C58;
+  --ela-accent:#0A665E;--ela-surface:#E3F3F1;--ela-on-accent:#FFFFFF;--ele-accent:#A84408;--ele-surface:#FBEFE7;--ele-on-accent:#FFFFFF;
+  --couple-gold:#B8860B;--gold-text:#755300;--gold-surface:#FBF3DC;--success:#157F47;--on-success:#FFFFFF;--danger:#B92222;--line:#DDDFD8;
+  --shadow:0 1px 2px rgba(20,25,23,.05),0 6px 18px rgba(20,25,23,.05);--scrim:rgba(13,17,16,.55);
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display-xl:700 40px/1.05 var(--display);--title-lg:700 28px/1.15 var(--display);--title-md:600 20px/1.2 var(--display);
+  --body-lg:400 16px/1.4 var(--body);--body-md:400 14px/1.4 var(--body);--label-sm:500 13px/1.25 var(--body);
+  --r:18px;--r-sm:12px;color-scheme:light
+}
+:root[data-dark]{
+  --bg-canvas:#0D1110;--bg-surface:#161C1A;--bg-surface-2:#1F2724;--text-primary:#F2F5F3;--text-secondary:#9CA8A3;
+  --ela-accent:#3DD6C6;--ela-surface:#102B28;--ela-on-accent:#041A18;--ele-accent:#FF9654;--ele-surface:#2E1A0F;--ele-on-accent:#1E0B02;
+  --couple-gold:#F5C451;--gold-text:#F5C451;--gold-surface:#2B230E;--success:#4ADE80;--on-success:#04190C;--danger:#F87171;--line:#2A3430;
+  --shadow:none;--scrim:rgba(0,0,0,.68);color-scheme:dark
+}
