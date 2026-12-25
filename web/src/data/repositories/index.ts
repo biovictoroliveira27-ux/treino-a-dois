@@ -35,6 +35,8 @@ export const statsRepo = {
 /* ---------- Metas do casal ---------- */
 export const goalRepo = { get: (): Goal => ({ ...GOAL0, ...(S.a["cfg~meta"] || {}) }) as Goal, set(g: Partial<Goal>) { put("a", "cfg~meta", g as any); }, restWeek(monday: string, on: boolean) { put("a", "cfg~meta", { rest: { [monday]: on ? true : DEL } }); } };
 
+export const gestRepo = { get: (): { d: string; w: number; dd: number } | null => { const g = S.a["cfg~gest"]; return g?.d ? { d: g.d, w: g.w, dd: g.dd || 0 } : null; }, set(g: { d: string; w: number; dd: number }) { put("a", "cfg~gest", g); } };
+
 /* ---------- Peso corporal: um documento por ano ---------- */
 export const weightRepo = {
   all: (p: Person) => pick("bw~").flatMap(x => Object.entries((x.d[p] || {}) as Record<string, number>)).map(([d, v]) => ({ d, v })).sort((a, b) => (a.d < b.d ? -1 : 1)),
@@ -103,5 +105,5 @@ export const bankRepo = {
 /** Acha um treino pelo id em qualquer lugar: plano em uso, outros planos, treinos salvos ou banco do app. */
 export function findWorkout(id: string): Workout | undefined {
   const pl = plansRepo.active(), t = id.startsWith("b-") ? tpl(id.slice(2)) : undefined;
-  return pl.workouts.find(w => w.id === id) || plansRepo.all().flatMap(p => p.workouts).find(w => w.id === id) || bankRepo.mine().find(w => w.id === id) || (t && toWorkout(t, { ela: !!pl.gest }).w);
+  return pl.workouts.find(w => w.id === id) || plansRepo.all().flatMap(p => p.workouts).find(w => w.id === id) || bankRepo.mine().find(w => w.id === id) || (t && toWorkout(t, { ela: pl.gest ? pl.phase || 1 : 0 }).w);
 }

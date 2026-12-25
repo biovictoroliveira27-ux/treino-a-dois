@@ -68,7 +68,7 @@ export const LOGICA = `<div class="sec">
         <li><b>Intensidade moderada:</b> termine cada série com 3–4 repetições sobrando e sem perder a capacidade de falar. Não é fase de bater recordes.</li>
         <li><b>Respiração:</b> solte o ar no esforço e nunca prenda a respiração para levantar peso.</li>
         <li><b>Posições:</b> prefira sentada, em pé ou inclinada. Evite ficar muito tempo deitada de barriga para cima (principalmente depois do 1º trimestre) ou de barriga para baixo, e exercícios com risco de queda.</li>
-        <li><b>Abdômen:</b> nada de abdominais de flexão (tipo “abdominal tradicional”). O core é trabalhado com respiração, Pallof, prancha inclinada e bird-dog.</li>
+        <li><b>Abdômen:</b> nada de abdominais de flexão (tipo “abdominal tradicional”). O core é trabalhado com respiração, Pallof e apoio de joelhos.</li>
         <li><b>Pare o treino e procure a obstetra</b> se houver sangramento, perda de líquido, dor ou cólica na barriga, contrações, tontura ou desmaio, dor no peito, falta de ar antes do esforço, dor de cabeça forte, dor ou inchaço na panturrilha, ou fraqueza muscular.</li>
       </ul></div>
     <div class="blk ele"><h4>Regras dele</h4>

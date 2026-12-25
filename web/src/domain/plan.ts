@@ -7,7 +7,7 @@ import DEFAULT from "./legacy/defaultDays.json";
 export interface Pres { ex: string; v?: string; s: string; rest: number; t: string; nk: boolean; mu: "reps" | "s" | "m"; d?: string }
 export interface Item { k: string; n: string; ela?: Pres; ele?: Pres; since?: string; video?: string }
 export interface Workout { id: string; code: string; title: string; focus: string; time: string; note: string; dow: number | null; items: Item[] }
-export interface Plan { id: string; name: string; active: boolean; mode: "sequence" | "fixed"; workouts: Workout[]; archived?: boolean; gest?: boolean; at?: number }
+export interface Plan { id: string; name: string; active: boolean; mode: "sequence" | "fixed"; workouts: Workout[]; archived?: boolean; gest?: boolean; /** fase da gestação em uso (1 a 5) */ phase?: number; at?: number }
 
 const NK: Record<string, string> = { "Prancha frontal": "s", "Prancha lateral": "s", "Anjo na parede": "reps", "Curl-up de McGill": "reps", "Bird-dog": "reps", "Dead bug": "reps" };
 /** Mesmas regras da 4.5 para séries, medida e descanso. */

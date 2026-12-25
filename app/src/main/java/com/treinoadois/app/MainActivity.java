@@ -191,7 +191,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String version() { return "5.1"; }
+        public String version() { return "5.2"; }
 
         /** light = série, double = recorde, strong = fim do descanso */
         @JavascriptInterface

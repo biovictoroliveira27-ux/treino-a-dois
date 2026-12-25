@@ -2,7 +2,7 @@ import { app, render as refresh } from "../app";
 import { findWorkout, bankRepo, calendarRepo, goalRepo, plansRepo, sessionsRepo, statsRepo } from "../data/repositories";
 import { today, parse, ymd, MESES, DIAS, cap, P, Person, who, durText, fmt, num, uid, clone, ddmm } from "../domain/util";
 import { dayMark, range, monthRange, streak, dayEntries, bestMonth, dates } from "../domain/calendar";
-import { esc, icon, on, sheet, head, chip, trophy, closeSheet, closeAll, confirm, toast, val, redraw, whoTag, empty, redrawKey } from "../design-system/components/ui";
+import { esc, icon, on, run, sheet, head, chip, trophy, closeSheet, closeAll, confirm, toast, val, redraw, whoTag, empty, redrawKey } from "../design-system/components/ui";
 import { Session, ExLog, countSets } from "../domain/session";
 import { fullTitle, Workout } from "../domain/plan";
 import { getEx } from "../domain/exerciseLibrary";
@@ -23,12 +23,16 @@ function month(cal: any, t: string) {
   const [a, b] = monthRange(ym), pad = (parse(a).getDay() + 6) % 7, n = +b.slice(8);
   const cells = Array.from({ length: n }, (_, i) => { const d = `${ym}-${String(i + 1).padStart(2, "0")}`, m = dayMark(cal, d, filter), h = half(m), lab = `${i + 1} de ${MESES[+ym.slice(5) - 1]}${m.ela && m.ele ? ", treinaram juntos" : m.ela ? ", ela treinou" : m.ele ? ", ele treinou" : ""}${m.extra ? ", cardio ou extra" : ""}${m.code ? ", treino " + m.code : ""}${m.pr ? ", com recorde" : ""}`;
     return `<button class="d ${h} ${d === t ? "now" : ""}" data-a="cal-day" data-v="${d}" ${d > t ? "disabled" : ""} aria-label="${lab}"><span class="disc num ${h} ${h ? "on" : ""}">${h ? `<span class="n num">${esc(m.code.slice(0, 4))}</span>` : m.extra ? "♥" : ""}</span><span>${i + 1}</span>${m.pr ? `<span class="pr">${trophy(12)}</span>` : ""}</button>`; }).join("");
-  const r = range(cal, a, b), st = streak(cal, goalRepo.get(), t, filter), by = Object.values(r.by).sort((x, z) => z.count - x.count), plan = plansRepo.active(), max = Math.max(1, ...by.map(x => x.count));
-  const miss = ym === t.slice(0, 7) && r.sessions >= plan.workouts.length ? plan.workouts.filter(w => !r.by[w.id]) : [];
+  const r = range(cal, a, b), st = streak(cal, goalRepo.get(), t, filter);
   return `<section class="cal">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(x => `<span class="h">${x}</span>`).join("")}${"<span></span>".repeat(pad)}${cells}</section>
     <section class="sides"><div class="col ela"><span class="num pc huge" style="font-size:84px">${r.ela}</span><b class="pc">dias dela</b></div><div class="col" style="align-items:center"><span class="num" style="font-size:54px">${r.together}</span><b>juntos</b></div><div class="col ele"><span class="num pc huge" style="font-size:84px">${r.ele}</span><b class="pc">dias dele</b></div></section>
     <p>${st.cur ? `<b>${st.cur} ${st.cur === 1 ? "semana seguida" : "semanas seguidas"} na meta.</b> A melhor sequência foi de ${st.best}.` : st.best ? `A melhor sequência foi de <b>${st.best} ${st.best === 1 ? "semana" : "semanas"}</b> na meta.` : "Nenhuma semana na meta ainda."}</p>
-    <section class="card"><h2>O que foi treinado</h2>${by.length ? by.map(x => `<div class="row"><span class="num" style="font-size:34px;width:34px">${x.count}</span><div class="g col"><span class="b">${esc(x.n.replace(/^[A-Z]\s*·\s*/, ""))}</span><div class="bar"><i style="width:${(x.count / max) * 100}%"></i></div></div></div>`).join("") : empty(ym === t.slice(0, 7) ? "Nenhum treino neste mês. Toque num dia para marcar um que já fizeram." : "Nenhum treino neste mês.")}${miss.length ? `<p class="banner">Ainda não apareceu neste mês: ${miss.map(w => esc(fullTitle(w))).join(", ")}.</p>` : ""}</section>`;
+    <button class="btn alt" data-a="cal-sum">Ver o que foi treinado</button>`;
+}
+function monthSheet() {
+  const cal = calendarRepo.cal(), t = today(), r = range(cal, ...monthRange(ym)), by = Object.values(r.by).sort((x, z) => z.count - x.count), plan = plansRepo.active(), max = Math.max(1, ...by.map(x => x.count));
+  const miss = ym === t.slice(0, 7) && r.sessions >= plan.workouts.length ? plan.workouts.filter(w => !r.by[w.id]) : [];
+  return `${head(cap(MESES[+ym.slice(5) - 1]), "Quantas vezes cada treino foi feito")}${by.length ? by.map(x => `<div class="row"><span class="num" style="font-size:34px;width:34px">${x.count}</span><div class="g col"><span class="b">${esc(x.n.replace(/^[A-Z]\s*·\s*/, ""))}</span><div class="bar"><i style="width:${(x.count / max) * 100}%"></i></div></div></div>`).join("") : empty(ym === t.slice(0, 7) ? "Nenhum treino neste mês. Toque num dia para marcar um que já fizeram." : "Nenhum treino neste mês.")}${miss.length ? `<p class="banner">Ainda não apareceu neste mês: ${miss.map(w => esc(fullTitle(w))).join(", ")}.</p>` : ""}`;
 }
 function year(cal: any, y: string, t: string) {
   const r = range(cal, y + "-01-01", y + "-12-31"), bm = bestMonth(cal, y), days = filter === "casal" ? r.days : r[filter];
@@ -48,7 +52,7 @@ function daySheet() {
       ${hr ? `<p class="md row">${icon("heart", 18)}${hr} bpm</p>` : ""}${e.note ? `<p class="md">“${esc(e.note)}”</p>` : ""}
       ${s && sum(e.sets) ? `<button class="btn alt s" data-a="day-open" data-v="${e.id}">${openId === e.id ? "Esconder exercícios" : "Ver exercícios e cargas"}</button>${openId === e.id ? prList(s) + sessionDetail(s) : ""}` : ""}
       ${s === null ? `<p class="md sec">Os detalhes deste treino não estão neste celular. Conecte à internet para ver.</p>` : ""}
-      <div class="chips w">${e.kind === "treino" ? `<button class="chip" data-a="day-edit" data-v="${e.id}">${icon("edit", 18)}Editar cargas</button><button class="chip" data-a="day-change" data-v="${e.id}">${icon("swap", 18)}Trocar treino</button>` : `<button class="chip" data-a="day-info" data-v="${e.id}">${icon("edit", 18)}Editar</button>`}${e.kind === "treino" ? `<button class="chip" data-a="day-info" data-v="${e.id}">Quem, tempo e nota</button>` : ""}<button class="chip bad" data-a="day-del" data-v="${e.id}">${icon("trash", 18)}Excluir</button></div></div>`;
+      <button class="btn s alt" style="align-self:flex-start" data-a="day-menu" data-v="${e.id}">${icon("edit", 18)}Editar ou excluir</button></div>`;
   }).join("") + `<button class="btn" data-a="day-add">${icon("plus")}${es.length ? "Adicionar outro neste dia" : "Marcar treino neste dia"}</button>`;
 }
 
@@ -81,6 +85,9 @@ const fillFrom = (id: string) => { const { set } = slot(id); document.querySelec
 
 on({
   "cal-m": v => { ym = v; view = "mes"; refresh(); scrollTo(0, 0); }, "cal-view": v => { view = v as any; refresh(); }, "cal-f": v => { filter = v as any; refresh(); }, "cal-go": v => { shift(+v); refresh(); }, "cal-day": v => openDay(v),
+  "cal-sum": () => sheet(monthSheet),
+  "day-menu": v => { const e = calendarRepo.day(cur).find(x => x.id === v)!, it = (a: string, t: string, d: string, c = "") => `<button class="row ${c}" data-a="day-go" data-v="${a}|${v}"><span class="g col" style="gap:1px"><b>${t}</b><span class="md sec">${d}</span></span>${icon("next")}</button>`; sheet(() => `${head(esc(entryTitle(e)))}<div class="list">${e.kind === "treino" ? it("day-edit", "Séries e cargas", "Corrigir o que foi registrado") + it("day-change", "Qual treino foi", "Marcar outro no lugar deste") : ""}${it("day-info", "Quem, tempo e nota", "Dados do registro")}${it("day-del", "Excluir", "Tira do calendário e dos recordes", "bad")}</div>`); },
+  "day-go": v => { const i = v.indexOf("|"); closeSheet(); run(v.slice(0, i), v.slice(i + 1)); },
   "day-open": v => { openId = openId === v ? "" : v; redraw(); },
   "day-add": () => { f = { w: "", who: "both", dur: "", note: "" }; sheet(checkin); },
   "day-info": v => { const e = calendarRepo.day(cur).find(x => x.id === v)!; f = { id: v, w: e.w, who: e.who.ela && e.who.ele ? "both" : e.who.ela ? "ela" : "ele", dur: e.dur ? String(Math.round(e.dur / 60)) : "", note: e.note || "" }; sheet(checkin); },

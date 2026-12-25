@@ -55,9 +55,9 @@ jobs:
       - name: Publicar para download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.1-${{ github.run_number }}
+          tag_name: v5.2-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: Spotter 5.1 (${{ github.run_number }})${{ github.ref_name != 'main' && ' teste' || '' }}
+          name: Spotter 5.2 (${{ github.run_number }})${{ github.ref_name != 'main' && ' teste' || '' }}
           prerelease: ${{ github.ref_name != 'main' }}
           make_latest: ${{ github.ref_name == 'main' }}
           files: |

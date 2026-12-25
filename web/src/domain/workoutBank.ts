@@ -1,5 +1,5 @@
 import { Person, P } from "./util";
-import { getEx, substitutes, original, Muscle } from "./exerciseLibrary";
+import { getEx, substitutes, okPreg, Muscle } from "./exerciseLibrary";
 import { Item, Pres, Workout, Plan, isFit } from "./plan";
 import { parseSeries } from "./progression";
 
@@ -54,6 +54,25 @@ completo-corpo|FC|Corpo todo sem aparelho|completo|corpo|Quarto de hotel, parque
 rapido-20|R1|20 minutos, academia|completo|academia|Quatro exercícios e pronto|leg-press-45 3x12 60;supino-maquina 3x12 45;puxada-frontal 3x12 45;prancha-frontal 2x40 30
 rapido-corpo|R2|15 minutos em casa|completo|corpo|Circuito curto, pouco descanso|agachamento-peso-corpo 3x20 20;flexao-inclinada 3x12 20;ponte-gluteo 3x20 20;escalador 3x30 30
 condicionamento|CD|Condicionamento|completo|academia|Força com o coração acelerado|swing 4x15 45;agachamento-goblet 4x12 45;remada-unilateral 3x12 45;caminhada-fazendeiro 4x30 60;escalador 3x30 45
+superior-polias|SP|Superiores só na polia|superior|academia|Tensão constante, sem trocar de aparelho|cross-medio 4x12-15 60;remada-corda 4x10-12 60;elevacao-lateral-polia-dupla 3x12-15 45;puxada-corda 3x12 60;rosca-direta-polia-barra 3x12 45;triceps-barra-v 3x12 45
+superior-maquinas|SM|Superiores nas máquinas|superior|academia|Um circuito guiado de cima|supino-maquina-neutra 3x10-12 75;remada-alta-maquina 3x10-12 75;desenvolvimento-maquina-neutra 3x10-12 75;peck-deck 3x15 45;rosca-maquina 2x12 45;triceps-paralela-maquina 2x12 45
+superior-rapido|SR|Superiores em 25 minutos|superior|academia|Quatro movimentos, direto ao ponto|supino-reto-halteres 3x8-12 60;puxada-neutra-media 3x10-12 60;desenvolvimento-neutro 3x10-12 45;remada-baixa-supinada 3x10-12 45
+costas-completo|CC|Costas completo|costas|academia|Largura, espessura e trapézio|barra-neutra 4x6-10 120;remada-t 4x8-10 90;puxada-ajoelhada 3x10-12 60;pulldown-unilateral-reto 3x12-15 45;encolhimento-maquina 3x12-15 45
+peito-polias|PC2|Peito na polia|peito|academia|Três alturas de cabo|supino-inclinado-polia 4x10-12 75;cross-medio 3x12-15 60;cross-alto 3x12-15 45;cross-baixo 3x15 45
+ombro-lateral|OL|Ombro mais largo|ombro|academia|Foco na parte lateral|desenvolvimento-maquina 3x8-10 90;elevacao-lateral-polia-frente 4x12-15 45;elevacao-lateral-maquina-uni 3x12-15 45;elevacao-lateral-parcial 3x15-20 45;remada-posterior-polia 3x12-15 45
+bracos-polia|BP|Braços na polia|bracos|academia|Bíceps e tríceps com cabo|rosca-polia-unilateral 4x10-12 45;triceps-cruzado 4x12-15 45;rosca-bayesiana 3x10-12 45;triceps-frances-polia-uni 3x10-12 45;rosca-inversa-polia 2x15 45
+antebraco-pegada|AP|Antebraço e pegada|bracos|academia|Para não perder a barra da mão|rosca-inversa 3x10-12 60;rosca-punho 3x15 45;rosca-punho-inversa 3x15 45;pinca-anilha 3x30 60;mala 3x40 60
+pernas-smith|LS|Pernas no Smith|pernas|academia|Trilho estável para ir mais longe|agachamento-smith 4x8-12 120;bulgaro-smith 3x8-10 90;stiff-smith 3x10-12 90;elevacao-pelvica-smith 3x10-12 90;panturrilha-smith 4x12-15 45
+pernas-unilateral|LU|Uma perna por vez|pernas|academia|Iguala a força dos dois lados|leg-unilateral 3x10-12 75;bulgaro-corpo 3x12 60;stiff-b 3x10 75;extensora-unilateral 3x12-15 45;flexora-sentada-unilateral 3x12-15 45;panturrilha-leg-uni 3x15 45
+inferior-rapido|LR|Inferiores em 25 minutos|pernas|academia|Quadríceps, posterior e glúteo|leg-pes-altos 3x12 60;cadeira-extensora 3x15 45;cadeira-flexora 3x12-15 45;cadeira-abdutora 3x20 30
+posterior-polia|PG|Posterior e glúteo na polia|gluteo|academia|Cabo do começo ao fim|stiff-polia 4x10-12 75;pull-through 3x12-15 60;gluteo-polia-joelho 3x12-15 45;abducao-inclinada-polia 3x15 45;flexora-polia 3x12-15 45
+gluteo-banda|GB|Glúteo com faixa elástica|gluteo|corpo|Aquece ou fecha o dia|elevacao-pelvica-elastico 3x20 45;caminhada-monstro 3x20 45;abdutora-elastico-sentada 3x20 30;gluteo-elastico-pe 3x15 30
+halteres-inferior|HI|Inferiores com halteres|pernas|halteres|Sem máquina e sem barra|agachamento-halteres 4x10-12 75;terra-halteres 4x10-12 75;afundo-goblet 3x10 60;agachamento-banco-halter 3x12-15 45;panturrilha-halteres 3x15 45
+kettlebell|KB|Kettlebell|completo|academia|Um peso só para o corpo todo|swing 4x15 60;agachamento-kettlebell 4x10-12 60;remada-kettlebell 3x10-12 45;desenvolvimento-kettlebell 3x8-10 60;turco 2x3 90
+fita-suspensa|FS|Fita suspensa|completo|corpo|Peso do corpo com uma fita|remada-trx 4x10-15 60;flexao-trx 3x8-12 60;agachamento-trx 3x15 45;flexora-trx 3x10-12 60;prancha-trx 3x30 45
+core-pe|C4|Core em pé|core|academia|Sem deitar no chão|pallof-cima 3x10 45;lenhador-alto 3x12 45;mala 3x30 45;abdominal-polia-pe 3x15 45;landmine-180 3x12 60
+gestacao-superior|G5|Gestação: superiores sentada|gestacao|academia|Costas, peito e ombro com apoio|supino-maquina-neutra 3x12 75;puxada-neutra-media 3x12 75;face-pull-sentado 2x15 60;desenvolvimento-maquina-neutra 2x12 75;rosca-simultanea-sentado 2x12 60
+gestacao-mobilidade|G6|Gestação: mobilidade e alívio|gestacao|corpo|Para dias de cansaço, sem carga|mobilidade-quadril-bola 2x12 30;inclinacao-pelvica 2x10 30;deslizar-parede 2x10 30;panturrilha-sentada-livre 2x20 30;tornozelo-circulos 2x12 30;postura-crianca 2x30 30
 gestacao-corpo|G1|Gestação: corpo todo|gestacao|academia|Sentada ou em pé, intensidade moderada|leg-press-horizontal 3x12-15 75;supino-maquina 3x12 75;remada-baixa 3x12 75;cadeira-flexora 2x15 60;elevacao-lateral-sentado 2x15 60;pallof 2x10 60
 gestacao-inferior|G2|Gestação: pernas e glúteo|gestacao|academia|Estabilidade da pelve|agachamento-goblet 3x12 90;cadeira-abdutora 3x15 60;gluteo-polia 3x12 60;cadeira-extensora 2x15 60;panturrilha-em-pe 2x15 45
 gestacao-postura|G3|Gestação: costas e postura|gestacao|academia|Alivia ombros e parte alta das costas|puxada-triangulo 3x12 75;remada-maquina 3x12 75;face-pull 3x15 60;crucifixo-invertido-polia 2x15 60;anjo-parede 2x10 45;respiracao-diafragmatica 3x8 45
@@ -62,16 +81,15 @@ gestacao-casa|G4|Gestação: em casa|gestacao|corpo|Cadeira, parede e elástico|
 export const BANK: Tpl[] = RAW.trim().split("\n").map(l => { const [id, code, name, group, where, focus, it] = l.split("|"); return { id, code, name, group, where: where as Where, focus, items: it.split(";").map(x => { const [ex, s, rest] = x.trim().split(" "); return { ex, s: s.replace("x", " × ").replace("-", "–"), rest: +rest }; }) }; });
 
 /** Versão de uma pessoa. careful: gestação, troca o que deve ser evitado e modera séries e descanso. */
-function pres(ex: string, s: string, rest: number, careful: boolean, used: Set<string>): { p: Pres | null; swapped: boolean } {
-  let id = ex, swapped = false; const bad = (x: string) => getEx(x).avoid || original(x)?.avoid;
-  if (careful && bad(ex)) { const alt = substitutes(ex, { careful: true }).find(x => !used.has(x.id)); if (!alt) return { p: null, swapped: true }; id = alt.id; swapped = true; }
+function pres(ex: string, s: string, rest: number, careful: number, used: Set<string>): { p: Pres | null; swapped: boolean } {
+  let id = ex, swapped = false; if (!okPreg(getEx(ex), careful)) { const alt = substitutes(ex, { careful }).find(x => !used.has(x.id)); if (!alt) return { p: null, swapped: true }; id = alt.id; swapped = true; }
   used.add(id); const e = getEx(id), nk = !(e.unit === "kg" || e.unit === "br"), was = getEx(ex), sameUnit = (e.unit === "s") === (was.unit === "s"); const r = parseSeries(s); let txt = sameUnit ? s : e.unit === "s" ? `${r.n} × 30` : `${r.n} × 12`;
-  if (careful) { const q = parseSeries(txt); txt = `${Math.min(3, q.n)} × ${e.unit === "s" ? Math.min(30, q.hi || 30) : nk ? Math.min(15, q.hi || 12) : q.hi < 12 ? "12" : q.hi > 15 ? "15" : `${q.lo < 12 ? 12 : q.lo}${q.hi > 12 && q.lo !== q.hi ? "–" + q.hi : ""}`}`; rest = Math.max(60, Math.min(90, rest)); }
+  if (careful) { const q = parseSeries(txt); txt = `${Math.min(careful >= 4 ? 2 : 3, q.n)} × ${e.unit === "s" ? Math.min(30, q.hi || 30) : nk ? Math.min(15, q.hi || 12) : q.hi < 12 ? "12" : q.hi > 15 ? "15" : `${q.lo < 12 ? 12 : q.lo}${q.hi > 12 && q.lo !== q.hi ? "–" + q.hi : ""}`}`; rest = Math.max(60, Math.min(90, rest)); }
   return { p: { ex: id, s: txt, rest, t: "", nk, mu: (nk ? e.unit : "reps") as any }, swapped };
 }
-export function toWorkout(t: Tpl, careful: Partial<Record<Person, boolean>> = {}): { w: Workout; swaps: number } {
-  let swaps = 0; const used: Record<Person, Set<string>> = { ela: new Set(t.items.filter(i => !getEx(i.ex).avoid).map(i => i.ex)), ele: new Set() };
-  const items: Item[] = t.items.map((x, i) => { const it: Item = { k: `${t.id}-${i}`, n: getEx(x.ex).name }; P.forEach(p => { const r = pres(x.ex, x.s, x.rest, !!careful[p], used[p]); if (r.swapped) swaps++; if (r.p) it[p] = r.p; }); return it; });
+export function toWorkout(t: Tpl, careful: Partial<Record<Person, number>> = {}): { w: Workout; swaps: number } {
+  let swaps = 0; const used: Record<Person, Set<string>> = { ela: new Set(t.items.filter(i => okPreg(getEx(i.ex), careful.ela || 0)).map(i => i.ex)), ele: new Set() };
+  const items: Item[] = t.items.map((x, i) => { const it: Item = { k: `${t.id}-${i}`, n: getEx(x.ex).name }; P.forEach(p => { const r = pres(x.ex, x.s, x.rest, careful[p] || 0, used[p]); if (r.swapped) swaps++; if (r.p) it[p] = r.p; }); return it; });
   return { w: { id: `b-${t.id}`, code: t.code, title: t.name, focus: t.focus, time: "", note: "", dow: null, items }, swaps };
 }
 export const minutes = (w: { items: Item[] }, ps: Person[] = P) => { const t = Math.max(0, ...ps.map(p => w.items.reduce((a, it) => { const o = it[p]; return a + (o ? parseSeries(o.s).n * (40 + (isFit(o) ? 0 : o.rest)) : 0); }, 0))); return Math.max(10, Math.round(t / 300) * 5); };
@@ -91,4 +109,4 @@ export const PROGRAMS: Program[] = [
   { id: "gestacao", name: "Gestação a dois", days: "3 treinos na semana", text: "Moderado, sentada ou em pé, para fazerem juntos.", list: ["gestacao-corpo", "gestacao-inferior", "gestacao-postura"] }
 ];
 export const tpl = (id: string) => BANK.find(b => b.id === id);
-export function programPlan(pr: Program, careful: Partial<Record<Person, boolean>>, uid: () => string): Plan { return { id: `p-${uid()}`, name: pr.name, active: false, mode: "sequence", workouts: pr.list.map(id => toWorkout(tpl(id)!, careful).w), ...(careful.ela || pr.id === "gestacao" ? { gest: true } : {}) }; }
+export function programPlan(pr: Program, careful: Partial<Record<Person, number>>, uid: () => string): Plan { return { id: `p-${uid()}`, name: pr.name, active: false, mode: "sequence", workouts: pr.list.map(id => toWorkout(tpl(id)!, careful).w), ...(careful.ela || pr.id === "gestacao" ? { gest: true } : {}) }; }

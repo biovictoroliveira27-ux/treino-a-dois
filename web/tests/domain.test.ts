@@ -10,10 +10,10 @@ import { weekStart, addDays } from "../src/domain/util";
 import { legacy } from "./fixture";
 
 describe("biblioteca", () => {
-  it("tem mais de 230 exercícios, sem id repetido", () => { expect(BASE.length).toBeGreaterThanOrEqual(230); expect(new Set(BASE.map(e => e.id)).size).toBe(BASE.length); });
+  it("tem mais de 500 exercícios, sem id repetido", () => { expect(BASE.length).toBeGreaterThanOrEqual(500); expect(new Set(BASE.map(e => e.id)).size).toBe(BASE.length); });
   it("todo exercício do plano da 4.5 existe na biblioteca", () => { const neu: string[] = []; legacyDefault().forEach(d => legacyWorkout(d, e => neu.push(e.name))); expect(neu).toEqual([]); });
   it("sempre oferece 3 a 5 substitutos do mesmo músculo", () => BASE.forEach(e => { const s = substitutes(e.id); expect(s.length, e.id).toBeGreaterThanOrEqual(3); expect(s.every(x => x.muscle === e.muscle)).toBe(true); }));
-  it("na gestação não sugere exercícios a evitar", () => BASE.forEach(e => expect(substitutes(e.id, { careful: true }).some(x => x.avoid), e.id).toBe(false)));
+  it("na gestação não sugere exercícios a evitar", () => BASE.forEach(e => expect(substitutes(e.id, { careful: 5 }).some(x => x.avoid || (x.until || 9) < 5), e.id).toBe(false)));
   it("nome desconhecido vira exercício personalizado", () => { const r = resolveLegacy("Coisa Nova", "com fita"); expect(r.created).toBe(true); expect(r.ex.name).toBe("Coisa Nova (com fita)"); });
 });
 describe("progressão", () => {
@@ -60,12 +60,27 @@ describe("bancos", () => {
   it("todo treino pronto usa exercícios que existem e séries válidas", () => BANK.forEach(t => { expect(GROUPS[t.group], t.id).toBeTruthy(); expect(t.items.length, t.id).toBeGreaterThan(3); t.items.forEach(i => { expect(hasEx(i.ex), `${t.id}: ${i.ex}`).toBe(true); expect(i.s).toMatch(/^\d+ × \d+/); expect(i.rest).toBeGreaterThan(0); }); expect(new Set(t.items.map(i => i.ex)).size).toBe(t.items.length); }));
   it("ids e códigos únicos; programas completos", () => { expect(new Set(BANK.map(b => b.id)).size).toBe(BANK.length); expect(new Set(BANK.map(b => b.code)).size).toBe(BANK.length); PROGRAMS.forEach(p => p.list.forEach(i => expect(tpl(i), i).toBeTruthy())); });
   it("todo exercício tem instrução", () => expect(BASE.filter(e => !e.tip).map(e => e.id)).toEqual([]));
-  it("versão da gestação nunca traz exercício a evitar, nem repetido", () => BANK.forEach(t => { const { w } = toWorkout(t, { ela: true }), ids = w.items.map(i => i.ela?.ex).filter(Boolean) as string[]; ids.forEach(i => expect(getEx(i).avoid, `${t.id} ${i}`).toBeFalsy()); expect(new Set(ids).size, t.id).toBe(ids.length); expect(ids.length, t.id).toBeGreaterThan(1); w.items.forEach(i => { if (i.ela) { expect(i.ela.rest).toBeGreaterThanOrEqual(60); expect(parseInt(i.ela.s)).toBeLessThanOrEqual(3); } if (i.ele) expect(i.ele.ex).toBe(t.items[w.items.indexOf(i)].ex); }); }));
+  it("versão da gestação nunca traz exercício a evitar, nem repetido", () => BANK.forEach(t => { const { w } = toWorkout(t, { ela: 5 }), ids = w.items.map(i => i.ela?.ex).filter(Boolean) as string[]; ids.forEach(i => expect(getEx(i).avoid, `${t.id} ${i}`).toBeFalsy()); expect(new Set(ids).size, t.id).toBe(ids.length); expect(ids.length, t.id).toBeGreaterThan(1); w.items.forEach(i => { if (i.ela) { expect(i.ela.rest).toBeGreaterThanOrEqual(60); expect(parseInt(i.ela.s)).toBeLessThanOrEqual(3); } if (i.ele) expect(i.ele.ex).toBe(t.items[w.items.indexOf(i)].ex); }); }));
   it("treinos de gestação não têm nada a evitar nem para ele escolher por ela", () => BANK.filter(b => b.group === "gestacao").forEach(b => b.items.forEach(i => expect(getEx(i.ex).avoid, i.ex).toBeFalsy())));
   it("duração plausível", () => BANK.forEach(t => { const m = minutes(toWorkout(t).w); expect(m, t.id).toBeGreaterThanOrEqual(10); expect(m, t.id).toBeLessThanOrEqual(70); }));
   it("editar um exercício do banco mantém o id, e dá para esconder e restaurar", () => {
     setCustom([{ ...original("leg-press-45")!, name: "Leg da nossa academia", video: "https://youtu.be/x", edited: true }, { ...original("sissy")!, hidden: true }]);
-    expect(getEx("leg-press-45").name).toBe("Leg da nossa academia"); expect(videoFor(getEx("leg-press-45"))).toBe("https://youtu.be/x"); expect(videoFor(getEx("leg-press-horizontal"))).toContain("youtube.com/results"); expect(findByName("Leg press 45°")!.id).toBe("leg-press-45"); expect(search("sissy").length).toBe(0);
-    setCustom([]); expect(getEx("leg-press-45").name).toBe("Leg press 45°"); expect(search("sissy").length).toBe(1);
+    expect(getEx("leg-press-45").name).toBe("Leg da nossa academia"); expect(videoFor(getEx("leg-press-45"))).toBe("https://youtu.be/x"); expect(videoFor(getEx("leg-press-horizontal"))).toContain("youtube.com/results"); expect(findByName("Leg press 45°")!.id).toBe("leg-press-45"); expect(search("sissy").some(e => e.id === "sissy")).toBe(false);
+    setCustom([]); expect(getEx("leg-press-45").name).toBe("Leg press 45°"); expect(search("sissy").some(e => e.id === "sissy")).toBe(true);
   });
+});
+import { PHASES, applyPhase, designed, gestAge, weekStartDate, phaseOf } from "../src/domain/pregnancy";
+import { okPreg } from "../src/domain/exerciseLibrary";
+import { clone } from "../src/domain/util";
+describe("fases da gestação", () => {
+  const base = defaultPlan(), IDS = ["qui", "sex", "sab", "dom", "seg"];
+  it("nomes de exercício não se repetem no banco", () => { const n = BASE.map(e => e.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()); expect(n.filter((x, i) => n.indexOf(x) !== i)).toEqual([]); });
+  it("todo exercício desenhado existe e é permitido na fase", () => [2, 3, 4, 5].forEach(f => IDS.forEach(w => { const l = designed(f, w); expect(l.length, `${f} ${w}`).toBeGreaterThanOrEqual(5); l.forEach(x => { expect(hasEx(x.ex), x.ex).toBe(true); expect(okPreg(getEx(x.ex), f), `fase ${f} ${w}: ${x.ex}`).toBe(true); if (x.pair) expect(hasEx(x.pair), x.pair).toBe(true); }); expect(new Set(l.map(x => x.ex)).size).toBe(l.length); })));
+  it("a parte dele não muda em nada", () => [2, 3, 4, 5].forEach(f => { const r = applyPhase(base, f).plan; expect(r.workouts.map(w => w.items.filter(i => i.ele).map(i => [i.k, i.ele]))).toEqual(base.workouts.map(w => w.items.filter(i => i.ele).map(i => [i.k, i.ele]))); }));
+  it("ela recebe exatamente o que foi desenhado, na maioria pareado com ele", () => [2, 3, 4, 5].forEach(f => { const r = applyPhase(base, f).plan; r.workouts.forEach(w => { expect(w.items.filter(i => i.ela).map(i => i.ela!.ex).sort()).toEqual(designed(f, w.id).map(x => x.ex).sort()); const both = w.items.filter(i => i.ela && i.ele).length; expect(both, `${f} ${w.id}`).toBeGreaterThanOrEqual(f === 5 ? 2 : 4); }); }));
+  it("fases em cadeia: 2, 3, 4 e 5 dão o mesmo que aplicar direto", () => { let p = base; [2, 3, 4, 5].forEach(f => { p = applyPhase(p, f).plan; }); expect(p.workouts.map(w => w.items.filter(i => i.ela).map(i => i.ela!.ex).sort())).toEqual(applyPhase(base, 5).plan.workouts.map(w => w.items.filter(i => i.ela).map(i => i.ela!.ex).sort())); });
+  it("plano diferente do original também é adaptado, sem nada proibido", () => PROGRAMS.forEach(pr => { const pl: any = { id: "x", name: "x", active: true, mode: "sequence", workouts: pr.list.map(i => toWorkout(tpl(i)!, {}).w) }; [2, 3, 4, 5].forEach(f => applyPhase(pl, f).plan.workouts.forEach(w => w.items.forEach(i => { if (i.ela) expect(okPreg(getEx(i.ela.ex), f), `${pr.id} ${f} ${i.ela.ex}`).toBe(true); }))); }));
+  it("volume cai no fim da gestação", () => { const v = (f: number) => applyPhase(base, f).plan.workouts.reduce((t, w) => t + w.items.reduce((a, i) => a + (i.ela ? parseInt(i.ela.s) : 0), 0), 0); expect(v(2)).toBeGreaterThan(v(3)); expect(v(3)).toBeGreaterThan(v(4)); expect(v(4)).toBeGreaterThan(v(5)); });
+  it("aplicar não altera o plano recebido", () => { const c = clone(base); applyPhase(base, 3); expect(base).toEqual(c); });
+  it("contas de semana", () => { const r = { d: "2026-11-09", w: 4, dd: 0 }; expect(gestAge(r, "2026-12-25")).toMatchObject({ week: 10, day: 4 }); expect(weekStartDate(r, 14)).toBe("2027-01-18"); expect(weekStartDate(r, 28)).toBe("2027-04-26"); expect(phaseOf(13).n).toBe(1); expect(phaseOf(14).n).toBe(2); expect(phaseOf(27).n).toBe(3); expect(phaseOf(43).n).toBe(5); expect(PHASES.every((p, i) => !i || p.from === PHASES[i - 1].to + 1)).toBe(true); });
 });

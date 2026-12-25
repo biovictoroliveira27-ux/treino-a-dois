@@ -88,3 +88,10 @@ main.enter{animation:in .22s ease-out}@keyframes in{from{transform:translateX(14
 .mid{display:contents}.half .go{position:sticky;bottom:0;box-shadow:0 0 0 8px transparent}.trio .both{font-size:16px;letter-spacing:-.015em;word-spacing:.08em}
 @media(max-height:720px){.mid{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px;flex:none}.mid>*{flex:none;flex-wrap:nowrap}.mid .setd{order:-1}.half .tools .ico{margin-left:0!important}.dial .z{padding-bottom:0}.dial .z:after{display:none}.half.on h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}.half.off{flex-basis:88px}.half .go{min-height:58px}.wo-foot .btn,.wo-foot .ico{min-height:48px;height:48px}}
 @media(max-width:379px){.trio .both{font-size:15px}.trio{grid-template-columns:58px 1fr 58px}.poster .trio{grid-template-columns:56px 1fr 56px}}
+.tabs{gap:0;justify-content:space-between}.tabs button{padding:0 2px;min-width:44px;text-align:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tiles button{display:flex;align-items:center;gap:10px;background:var(--bg-surface-2);--bm:var(--bg-canvas);border-radius:20px 20px 20px 6px;padding:10px 12px;min-height:72px}
+.gcard{display:flex;align-items:center;gap:12px;background:var(--ela-field);color:#fff;border-radius:26px 26px 26px 8px;padding:16px 18px;min-height:72px;width:100%}
+.stop.cur .node{background:var(--f);color:#fff}
+details.blk>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}details.blk>summary::-webkit-details-marker{display:none}details.blk>summary h4{margin:0}details.blk>summary svg{flex:none;transition:transform .18s}details.blk[open]>summary svg{transform:rotate(90deg)}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles button{min-width:0}.tiles .g{min-width:0}.tiles b{overflow-wrap:anywhere;line-height:1.15}@media(max-width:375px){.tiles button{padding:8px;gap:6px}.tiles svg{width:42px;height:42px;flex:none}.tiles b{font-size:14px}}
+.half.off .trunc{line-height:1.3;flex:none}details.blk>summary h4{line-height:1.2}details.blk[open]>summary{margin-bottom:8px}

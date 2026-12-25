@@ -28,6 +28,7 @@ export const logo = (s = 32) => `<svg width="${s}" height="${s}" viewBox="0 0 51
 export const tag = (p: Person, solid = false) => `<span class="tag ${p}${solid ? " solid" : ""}">${who(p)}</span>`;
 export const whoTag = (w: any) => w?.ela && w?.ele ? `${tag("ela")}${tag("ele")}` : w?.ela ? tag("ela") : w?.ele ? tag("ele") : "";
 export const seg = (a: string, cur: string, opts: [string, string][]) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
+export const tabs = (a: string, cur: string, opts: [string, string][]) => `<nav class="tabs">${opts.map(([v, t]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</nav>`;
 export const chip = (a: string, v: string, t: string, onn: boolean, cls = "") => `<button class="chip ${cls}" data-a="${a}" data-v="${esc(v)}" aria-pressed="${onn}">${t}</button>`;
 export const toggle = (a: string, t: string, sub: string, onn: boolean) => `<button class="toggle" role="switch" data-a="${a}" aria-checked="${onn}"><span class="g col"><span>${t}</span>${sub ? `<span class="md sec">${sub}</span>` : ""}</span><span class="switch"><i></i></span></button>`;
 export const empty = (t: string, btn = "") => `<div class="empty"><p>${t}</p>${btn}</div>`;

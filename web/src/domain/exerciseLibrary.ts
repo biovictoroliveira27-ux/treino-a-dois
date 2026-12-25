@@ -1,5 +1,6 @@
 import { norm, slug } from "./util";
 import { RAW2, TIPS } from "./library2";
+import { RAW3 } from "./library3";
 
 export type Muscle = "peito" | "costas" | "quadriceps" | "posterior" | "gluteo" | "ombro" | "biceps" | "triceps" | "core" | "panturrilha";
 export const MUSCLES: Record<Muscle, string> = { peito: "Peito", costas: "Costas", quadriceps: "Quadríceps", posterior: "Posterior de coxa", gluteo: "Glúteo", ombro: "Ombro", biceps: "Bíceps", triceps: "Tríceps", core: "Core", panturrilha: "Panturrilha" };
@@ -8,6 +9,7 @@ export interface Exercise {
   /** padrão de movimento, usado para achar substitutos equivalentes */ pat: string;
   /** kg, br (barras da polia) ou medida sem carga: reps, s, m */ unit: "kg" | "br" | "reps" | "s" | "m";
   /** evitar na gestação sem liberação da obstetra (barriga para baixo, deitada reta, flexão de tronco, impacto ou equilíbrio) */ avoid?: boolean;
+  /** última fase da gestação em que ainda é sugerido (1 a 5); sem valor, todas */ until?: number;
   custom?: boolean;
   /** exercício do banco alterado pelo casal */ edited?: boolean;
   hidden?: boolean;
@@ -21,7 +23,7 @@ supino-reto-barra|Supino reto com barra|peito|Tríceps, ombro|Barra|supino|kg|!
 supino-reto-halteres|Supino reto com halteres|peito|Tríceps, ombro|Halteres|supino|kg|!
 supino-maquina|Supino na máquina sentada (chest press)|peito|Tríceps, ombro|Máquina|supino|kg|
 supino-smith|Supino reto no Smith|peito|Tríceps, ombro|Smith|supino|kg|!
-supino-inclinado-halteres|Supino inclinado com halteres (30°)|peito|Ombro, tríceps|Halteres|supino-inc|kg|
+supino-inclinado-halteres|Supino inclinado com halteres|peito|Ombro, tríceps|Halteres|supino-inc|kg|
 supino-inclinado-barra|Supino inclinado com barra|peito|Ombro, tríceps|Barra|supino-inc|kg|
 supino-inclinado-maquina|Supino inclinado na máquina ou no Smith|peito|Ombro, tríceps|Máquina|supino-inc|kg|
 supino-declinado|Supino declinado|peito|Tríceps|Barra|supino|kg|!
@@ -158,24 +160,30 @@ mala|Caminhada com um halter só (mala)|core|Antebraço|Halteres|carregar|kg|
 `;
 
 const tips: Record<string, string> = {}; TIPS.trim().split("\n").forEach(l => { const i = l.indexOf("|"); tips[l.slice(0, i)] = l.slice(i + 1); });
-export const BASE: Exercise[] = (RAW.trim() + "\n" + RAW2.trim()).split("\n").map(l => {
-  const [id, name, muscle, sec, equip, pat, unit, av] = l.split("|");
-  return { id, name, muscle: muscle as Muscle, sec, equip, pat, unit: unit as any, ...(av === "!" ? { avoid: true } : {}), ...(tips[id] ? { tip: tips[id] } : {}) };
+// Cabem no começo, mas deixam de ser boa ideia conforme a barriga cresce: apoio no peito, tronco reclinado, equilíbrio ou carga pendurada
+const UNTIL: Record<string, number> = { "leg-press-45": 1, "leg-unilateral": 1, "leg-pes-baixos": 1, "remada-maquina": 1, "remada-articulada": 1, "crucifixo-invertido": 1, "supino-inclinado-barra": 1, "supino-inclinado-smith": 1, "supino-inclinado-halteres": 2, "crucifixo-inclinado": 2, "afundo-apoio": 2, "stiff-polia": 2, "pull-through": 2, "agachamento-goblet": 2, "agachamento-landmine": 2, "gluteo-maquina": 2, "pullover-polia": 2, "pullover-corda": 2, "pullover-maquina": 2, "panturrilha-leg": 2, "panturrilha-degrau": 2, "graviton": 1, "rosca-scott": 2, "rosca-scott-halter": 2, "abdutora-inclinada": 2, "stiff-halteres": 3, "stiff-elastico": 3, "agachamento-sumo-halter": 3, "agachamento-elastico": 3, "prancha-inclinada": 3, "prancha-lateral-joelhos": 3, "bird-dog": 3, "caminhada-fazendeiro": 3, "mala": 3, "abducao-polia": 3, "kickback-lateral": 3, "adutora-polia": 3, "panturrilha-em-pe": 3, "supino-polia-pe": 3, "flexao-inclinada": 3, "remada-unilateral": 2, "flexora-em-pe": 3, "flexora-polia": 3, "desenvolvimento-landmine": 3, "elevacao-lateral-inclinada": 2, "remada-em-pe-polia": 3, "cross-baixo": 3, "cross-alto": 3, "cross-medio": 3, "crucifixo-cross": 3 };
+const flag = (id: string, f: string) => (f === "!" ? { avoid: true } : f || UNTIL[id] ? { until: +f || UNTIL[id] } : {});
+export const BASE: Exercise[] = (RAW.trim() + "\n" + RAW2.trim() + "\n" + RAW3.trim()).split("\n").map(l => {
+  const [id, name, muscle, sec, equip, pat, unit, av, tip] = l.split("|");
+  return { id, name, muscle: muscle as Muscle, sec, equip, pat, unit: unit as any, ...flag(id, av || ""), ...(tip || tips[id] ? { tip: tip || tips[id] } : {}) };
 });
+/** Pode ser sugerido a ela nesta fase? 0 = fora da gestação. */
+export const okPreg = (e: Exercise, phase: number) => { if (!phase) return true; const o = original(e.id); return !(e.avoid || o?.avoid || e.custom) && phase <= (o?.until ?? e.until ?? 9); };
 
+const baseMap = new Map(BASE.map(e => [e.id, e]));
 let byId = new Map<string, Exercise>();
 let byName = new Map<string, Exercise>();
 let all: Exercise[] = [];
 /** Documentos do casal: exercícios novos e versões editadas dos que já vêm no app (mesmo id, então o histórico continua). */
 export function setCustom(list: Exercise[]) {
   const mine = new Map(list.map(e => [e.id, e]));
-  all = [...list.filter(e => !BASE.some(b => b.id === e.id)), ...BASE.map(b => mine.has(b.id) ? { ...b, ...mine.get(b.id)! } : b)];
+  all = [...list.filter(e => !baseMap.has(e.id)), ...BASE.map(b => mine.has(b.id) ? { ...b, ...mine.get(b.id)! } : b)];
   byId = new Map(all.map(e => [e.id, e])); byName = new Map();
   // O nome original continua valendo para importar planos, mesmo depois de renomear
   BASE.forEach(e => byName.set(norm(e.name), byId.get(e.id)!)); all.forEach(e => byName.set(norm(e.name), e));
 }
 setCustom([]);
-export const original = (id: string) => BASE.find(e => e.id === id);
+export const original = (id: string) => baseMap.get(id);
 
 export const allExercises = () => all.filter(e => !e.hidden);
 export const hiddenExercises = () => all.filter(e => e.hidden);
@@ -187,6 +195,7 @@ export const findByName = (name: string) => byName.get(norm(name));
 const ALIAS: Record<string, string> = {};
 const alias = (id: string, ...names: string[]) => names.forEach(n => { ALIAS[norm(n)] = id; });
 alias("supino-reto-barra", "Supino reto Com barra", "Supino reto");
+alias("supino-inclinado-halteres", "Supino inclinado com halteres (30°)");
 alias("supino-reto-halteres", "Supino reto Com halteres");
 alias("supino-maquina", "Supino reto Supino na máquina, sentada (chest press)", "Supino na máquina, sentada (chest press)");
 alias("desenvolvimento-maquina", "Desenvolvimento de ombros Na máquina, costas apoiadas");
@@ -242,7 +251,8 @@ export function guessMuscle(name: string): Muscle {
   return (t.find(([r]) => r.test(n)) || [null, "core"])[1] as Muscle;
 }
 
-export const EQUIPS = ["Máquina", "Halteres", "Barra", "Polia", "Smith", "Elástico", "Peso do corpo"];
+export const EQUIPS = ["Máquina", "Halteres", "Barra", "Polia", "Smith", "Elástico", "Peso do corpo", "Kettlebell", "Barra fixa", "Fita", "Bola", "Anilha"];
+export const REGIONS: Record<string, Muscle[]> = { Superiores: ["peito", "costas", "ombro", "biceps", "triceps"], Inferiores: ["quadriceps", "posterior", "gluteo", "panturrilha"], Centro: ["core"] };
 export function search(q: string, muscle?: string, equip?: string) {
   const words = norm(q).split(" ").filter(Boolean);
   return allExercises().filter(e => (!muscle || e.muscle === muscle) && (!equip || e.equip === equip) && words.every(w => norm(`${e.name} ${MUSCLES[e.muscle]} ${e.equip}`).includes(w)))
@@ -250,9 +260,9 @@ export function search(q: string, muscle?: string, equip?: string) {
 }
 
 /** 3 a 5 substitutos: primeiro o mesmo padrão de movimento, depois o mesmo músculo. */
-export function substitutes(id: string, opts: { careful?: boolean } = {}): Exercise[] {
+export function substitutes(id: string, opts: { careful?: number | boolean } = {}): Exercise[] {
   const e = getEx(id), loaded = (x: Exercise) => x.unit === "kg" || x.unit === "br";
-  const ok = allExercises().filter(x => x.id !== id && x.muscle === e.muscle && !(opts.careful && (x.avoid || x.custom || original(x.id)?.avoid)));
+  const ph = +(opts.careful || 0), ok = allExercises().filter(x => x.id !== id && x.muscle === e.muscle && okPreg(x, ph));
   const score = (x: Exercise) => (x.pat === e.pat ? 4 : 0) + (loaded(x) === loaded(e) ? 1 : 0) + (x.equip !== e.equip ? 0.5 : 0);
   return ok.sort((a, b) => score(b) - score(a)).slice(0, 5);
 }

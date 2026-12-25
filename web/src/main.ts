@@ -36,7 +36,7 @@ setRender(draw);
 onChange(() => {
   libRepo.sync(); if (app.gate !== "app") return;
   if (S.ready && S.readyS) { sessionsRepo.closeStale(Wo.activeId()); drainWatch(); Gate.afterReady(); Wo.liveCheck(); pushWatch(); }
-  if (typing()) { pendingDraw = true; return; } draw(); redrawKey("day");
+  if (typing()) { pendingDraw = true; return; } draw(); redrawKey("day"); redrawKey("pf");
 });
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingDraw && !typing()) { pendingDraw = false; draw(); } }, 120));
 on({ tab: v => go(v as Tab), retry: () => retry(), reload: () => location.reload() });
