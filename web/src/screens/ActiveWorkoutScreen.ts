@@ -50,7 +50,7 @@ function values(it: Item, p: Person, i: number) {
   return { kg: o.nk ? null : prev?.ok && prev.kg != null ? prev.kg : ref?.kg ?? null, r: ref?.r ?? prev?.r ?? (series(o).hi || null) };
 }
 const hint = (it: Item, p: Person) => { const o = it[p]!; if (o.nk || !pushOn(p)) return null; const le = lastEntry(statsRepo.hist(p, o.ex), A!.sid); if (!le || le.u !== unitOf(it, p)) return null; const { n, hi } = series(o); return suggest({ sets: le.sets, u: le.u }, n, hi); };
-const bestToday = (it: Item, p: Person, skip: number) => { const s = ses()!, u = unitOf(it, p); let b: number | null = null; Object.entries(s.sets?.[p] || {}).forEach(([k, l]) => { if (l.ex !== it[p]!.ex) return; Object.entries(l.s).forEach(([i, v]) => { if (v.ok && (v.u || "kg") === u && v.kg != null && !(k === it.k && +i === skip) && (b == null || v.kg > b)) b = v.kg; }); }); return b; };
+const bestToday = (it: Item, p: Person, skip: number) => { const s = ses()!, u = unitOf(it, p); let b: number | null = null; Object.entries(s.sets?.[p] || {}).forEach(([k, l]) => { if (l.ex !== it[p]!.ex) return; Object.entries(l.s || {}).forEach(([i, v]) => { if (v.ok && (v.u || "kg") === u && v.kg != null && !(k === it.k && +i === skip) && (b == null || v.kg > b)) b = v.kg; }); }); return b; };
 const progress = () => { const s = ses(); if (!s) return [0, 0]; let a = 0, b = 0; items(s).forEach(it => persons().forEach(p => { if (it[p]) { a += Math.min(doneN(it, p), nSets(it, p)); b += nSets(it, p); } })); return [a, b]; };
 const elapsed = () => { const s = ses(); return s?.st ? (Date.now() - s.st) / 1000 : 0; };
 

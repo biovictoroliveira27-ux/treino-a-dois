@@ -49,7 +49,8 @@ const stale = (s: Session) => !s.committed || (s.ua || 0) > s.committed + 500;
 const own = (s: any): Session => s as Session;
 export const sessionsRepo = {
   recent: () => Object.values(S.s) as Session[],
-  get: (id: string) => S.s[id] as Session | undefined,
+  /** Trocar kg/barras antes da 1ª série grava o exercício sem a lista de séries: completa aqui para todos. */
+  get(id: string) { const s = S.s[id] as Session | undefined; if (s?.sets) P.forEach(p => Object.values(s.sets[p] || {}).forEach(l => { if (l && !l.s) l.s = {}; })); return s; },
   load: async (id: string) => (await getSessionDoc(id)) as Session | null,
   patch(id: string, d: any) { put("s", id, { ...d, ua: Date.now() }); },
   /** Refaz calendário, histórico e recordes da sessão. Por padrão soma ao que está na nuvem (o par pode estar registrando no outro celular); replace troca tudo (edição manual). */

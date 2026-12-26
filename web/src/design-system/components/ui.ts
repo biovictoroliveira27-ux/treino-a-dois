@@ -9,7 +9,7 @@ export const val = (id: string): string => $(id)?.value ?? "";
 type Fn = (v: string, el: HTMLElement) => any;
 const acts: Record<string, Fn> = {};
 export const on = (m: Record<string, Fn>) => { Object.assign(acts, m); };
-export const run = (a: string, v = "", el: any = document.body) => { const f = acts[a]; if (f) return f(v, el); console.warn("sem ação", a); };
+export const run = (a: string, v = "", el: any = document.body) => { const f = acts[a]; if (f) { const bad = (e: any) => { console.error("ação", a, e); toast("Algo deu errado nesse botão. Tente de novo; se repetir, feche e abra o app."); }; try { const r = f(v, el); if (r?.catch) r.catch(bad); return r; } catch (e) { bad(e); return; } } console.warn("sem ação", a); };
 document.addEventListener("click", e => { const t = (e.target as HTMLElement).closest<HTMLElement>("[data-a]"); if (t && !(t as any).disabled) run(t.dataset.a!, t.dataset.v || "", t); });
 document.addEventListener("change", e => { const t = e.target as HTMLElement; if (t.dataset?.c) run(t.dataset.c, (t as any).value, t); });
 document.addEventListener("input", e => { const t = e.target as HTMLElement; if (t.dataset?.i) run(t.dataset.i, (t as any).value, t); });
