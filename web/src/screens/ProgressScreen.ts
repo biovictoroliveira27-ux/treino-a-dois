@@ -6,7 +6,7 @@ import { getEx, MUSCLES, Muscle } from "../domain/exerciseLibrary";
 import { range, monthRange, streak, milestones } from "../domain/calendar";
 import { esc, icon, on, seg, tabs, chip, empty, toast, val, sheet, head, confirm, closeSheet } from "../design-system/components/ui";
 import { muscleIcon, bodyMap } from "../design-system/components/muscle";
-import { shareImage } from "../native/bridge";
+import { openMonth } from "./ShareScreen";
 
 let who_: Person | null = null, ex = "", metric = "kg", all = false, wm = "";
 const me = () => who_ || role();
@@ -48,19 +48,13 @@ function exView(p: Person) {
 /* ---------- Resumo do mês do casal ---------- */
 function monthData(ym: string) { const cal = calendarRepo.cal(), [a, b] = monthRange(ym), r = range(cal, a, b), st = streak(cal, goalRepo.get(), b < today() ? b : today()); return { ...r, best: st.best, cur: st.cur, name: `${cap(MESES[+ym.slice(5) - 1])} de ${ym.slice(0, 4)}` }; }
 function wrapped() { wm = wm || today().slice(0, 7); const d = monthData(wm); const r = calendarRepo.cal(), [a, b] = monthRange(wm), n = (p: Person) => range(r, a, b)[p]; return `<section class="poster" style="border-radius:36px 36px 36px 10px;min-height:0"><div class="row between"><button class="ico" style="background:var(--field-2);color:inherit" data-a="wr-go" data-v="-1" aria-label="Mês anterior">${icon("prev")}</button><h2>${d.name}</h2><button class="ico" style="background:var(--field-2);color:inherit" data-a="wr-go" data-v="1" aria-label="Próximo mês" ${wm >= today().slice(0, 7) ? "disabled" : ""}>${icon("next")}</button></div><div class="col"><span class="num huge">${d.together}</span><h2>${d.together === 1 ? "treino juntos" : "treinos juntos"}</h2></div><p class="sec">Ela foi ${n("ela")} ${n("ela") === 1 ? "dia" : "dias"}, ele ${n("ele")}. Foram ${d.pr} ${d.pr === 1 ? "recorde" : "recordes"} e a melhor sequência na meta foi de ${d.best} ${d.best === 1 ? "semana" : "semanas"}.</p><button class="btn" style="background:#F1F6F4;color:#10201C" data-a="wr-share">${icon("share")}Compartilhar o mês</button></section>`; }
-function drawCard(ym: string) {
-  const d = monthData(ym), c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d")!; g.fillStyle = "#10201C"; g.fillRect(0, 0, 1080, 1350); g.lineWidth = 70; g.strokeStyle = "#3DD6C6"; g.beginPath(); g.arc(840, 250, 170, Math.PI / 2, Math.PI * 1.5); g.stroke(); g.strokeStyle = "#FF9654"; g.beginPath(); g.arc(840, 250, 170, -Math.PI / 2, Math.PI / 2); g.stroke();
-  const T = (t: string, x: number, y: number, s: number, col = "#F2F5F3", w = "700", f = "Archivo") => { g.fillStyle = col; (g as any).fontStretch = w === "900" ? "extra-condensed" : w === "700" ? "expanded" : "normal"; g.font = `${w} ${s}px "${f}"`; g.fillText(t, x, y); };
-  T("SPOTTER", 90, 160, 64); T("Treino a dois", 90, 215, 38, "#9CA8A3", "400", "Archivo"); T(d.name, 90, 400, 62);
-  [[d.together, d.together === 1 ? "treino juntos" : "treinos juntos", "#3DD6C6"], [d.days, d.days === 1 ? "dia ativo" : "dias ativos", "#F2F5F3"], [d.pr, d.pr === 1 ? "recorde" : "recordes", "#F5C451"], [d.best, "semanas na melhor sequência", "#FF9654"]].forEach(([n, t, col]: any, i) => { const y = 620 + i * 180; T(String(n), 90, y, 190, col, "900"); T(t, 390, y - 30, 42, "#F2F5F3", "500", "Archivo"); });
-  return c.toDataURL("image/png");
-}
+const monthShare = (ym: string) => { const d = monthData(ym); openMonth({ title: d.name, date: ym, who: [], hero: d.together, heroLabel: d.together === 1 ? "treino juntos" : "treinos juntos", stats: [[String(d.days), d.days === 1 ? "dia ativo" : "dias ativos"], [String(d.pr), d.pr === 1 ? "recorde" : "recordes"], [String(d.best), "semanas na meta"]], load: {} }); };
 on({
   "pg-tab": v => { tab = v; refresh(); }, "pg-prs": () => sheet(prSheet),
   "pg-who": v => { who_ = v as Person; ex = ""; all = false; refresh(); }, "pg-ex": v => { ex = v; refresh(); document.getElementById("pg-chart")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, "pg-m": v => { metric = v; refresh(); }, "pg-span": () => { span = span === 28 ? 7 : 28; refresh(); }, "pg-mus": v => { mf = mf === v ? "" : v; if (mf) { tab = "cargas"; ex = ""; } refresh(); }, "pg-all": () => { all = !all; refresh(); },
   "bw-save": () => { const v = num(val("bw")); if (v == null || v < 25 || v > 350) return toast("Digite o peso em kg, por exemplo 70,5."); (document.activeElement as any)?.blur?.(); weightRepo.set(me(), today(), v); refresh(); toast("Peso salvo"); },
   "bw-list": () => sheet(() => `${head("Pesagens", who(me()))}<div class="list">${weightRepo.all(me()).reverse().map(x => `<div class="row"><span class="g">${ddmm(x.d)}/${x.d.slice(2, 4)}</span><b>${fmt(x.v)} kg</b><button class="ico no bad" data-a="bw-del" data-v="${x.d}" aria-label="Excluir">${icon("trash", 20)}</button></div>`).join("")}</div>`),
   "bw-del": v => confirm("Excluir esta pesagem?", ddmm(v), "Excluir", () => { weightRepo.set(me(), v, null); closeSheet(); refresh(); }),
-  "wr-go": v => { const d = +v > 0 ? addDays(monthRange(wm)[1], 1) : addDays(wm + "-01", -1); wm = d.slice(0, 7); refresh(); }, "wr-share": () => { const d = monthData(wm); shareImage(drawCard(wm), `${d.name}: ${d.together} treinos juntos no Spotter`); }
+  "wr-go": v => { const d = +v > 0 ? addDays(monthRange(wm)[1], 1) : addDays(wm + "-01", -1); wm = d.slice(0, 7); refresh(); }, "wr-share": () => monthShare(wm)
 });
 export { P };

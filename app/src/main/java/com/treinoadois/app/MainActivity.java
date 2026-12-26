@@ -1,7 +1,14 @@
 package com.treinoadois.app;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ContentValues;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.provider.MediaStore;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Base64;
@@ -191,7 +198,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String version() { return "5.2"; }
+        public String version() { return "5.3"; }
 
         /** light = série, double = recorde, strong = fim do descanso */
         @JavascriptInterface
@@ -243,21 +250,89 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)); } catch (Exception ignored) { } });
         }
 
+        /** target: "instagram" abre só o Instagram; qualquer outro valor abre a lista de apps */
         @JavascriptInterface
-        public void shareImage(String base64, String text) {
+        public void shareTo(String base64, String target) {
             try {
                 File dir = new File(getCacheDir(), "share"); dir.mkdirs();
-                File f = new File(dir, "spotter.png");
+                File[] old = dir.listFiles();
+                if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 3600000L) x.delete();
+                File f = new File(dir, "spotter-" + System.currentTimeMillis() + ".jpg");
                 try (FileOutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(base64, Base64.DEFAULT)); }
                 Uri u = FileProvider.getUriForFile(MainActivity.this, "com.treinoadois.app.files", f);
-                Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 i.setClipData(ClipData.newRawUri("", u));
-                runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (Exception ignored) { } });
-            } catch (Exception ignored) { }
+                boolean ig = "instagram".equals(target);
+                if (ig) i.setPackage("com.instagram.android");
+                runOnUiThread(() -> {
+                    try { startActivity(ig ? i : Intent.createChooser(i, null)); callJs("onShared", "ok"); }
+                    catch (ActivityNotFoundException e) { callJs("onShared", "sem-app"); }
+                    catch (Exception e) { callJs("onShared", "erro"); }
+                });
+            } catch (Exception e) { callJs("onShared", "erro"); }
+        }
+
+        @JavascriptInterface
+        public void saveImage(String base64) {
+            byte[] jpg = Base64.decode(base64, Base64.DEFAULT);
+            String name = "spotter-" + System.currentTimeMillis() + ".jpg";
+            if (Build.VERSION.SDK_INT < 29) { // Android 9 ou anterior: a pessoa escolhe a pasta, sem pedir permissão
+                pendingImage = jpg;
+                runOnUiThread(() -> {
+                    try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/jpeg").putExtra(Intent.EXTRA_TITLE, name), REQ_IMAGE); }
+                    catch (Exception e) { callJs("onImageSaved", "erro"); }
+                });
+                return;
+            }
+            try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Spotter");
+                Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(jpg); }
+                callJs("onImageSaved", "ok");
+            } catch (Exception e) { callJs("onImageSaved", "erro"); }
+        }
+
+        @JavascriptInterface
+        public void pickImage() {
+            runOnUiThread(() -> {
+                try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQ_PICK); }
+                catch (Exception e) { callJs("onImagePicked", ""); }
+            });
         }
     }
 
-    private static final int REQ_SAVE = 21, REQ_OPEN = 22;
+    /** Lê a foto já reduzida e na posição certa, para não estourar a memória. */
+    private String readPhoto(Uri u) throws IOException {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (InputStream in = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
+        int s = 1;
+        while (Math.max(o.outWidth, o.outHeight) / (s * 2) >= 1920) s *= 2;
+        o = new BitmapFactory.Options();
+        o.inSampleSize = s;
+        Bitmap b;
+        try (InputStream in = getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, o); }
+        if (b == null) return "";
+        int r = 0;
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            int e = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1);
+            r = e == 6 ? 90 : e == 3 ? 180 : e == 8 ? 270 : 0;
+        } catch (Exception ignored) { }
+        float k = Math.min(1f, 2400f / Math.max(b.getWidth(), b.getHeight()));
+        Matrix m = new Matrix();
+        m.postScale(k, k);
+        m.postRotate(r);
+        b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, 90, out);
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+    }
+
+    private volatile byte[] pendingImage;
+    private static final int REQ_SAVE = 21, REQ_OPEN = 22, REQ_PICK = 23, REQ_IMAGE = 24;
     private volatile String pendingSave;
     private Boolean barsDark = null;
 
@@ -276,6 +351,21 @@ public class MainActivity extends Activity {
                 String r = "ok";
                 try { write(getContentResolver().openOutputStream(u, "wt"), text); } catch (Exception e) { r = "erro"; }
                 callJs("onFileSaved", r);
+            }).start();
+        } else if (req == REQ_IMAGE) {
+            byte[] jpg = pendingImage; pendingImage = null;
+            if (u == null || jpg == null) { callJs("onImageSaved", "cancelado"); return; }
+            new Thread(() -> {
+                String r = "ok";
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(jpg); } catch (Exception e) { r = "erro"; }
+                callJs("onImageSaved", r);
+            }).start();
+        } else if (req == REQ_PICK) {
+            if (u == null) { callJs("onImagePicked", ""); return; }
+            new Thread(() -> {
+                String t = "";
+                try { t = readPhoto(u); } catch (Exception | OutOfMemoryError ignored) { }
+                callJs("onImagePicked", t);
             }).start();
         } else if (req == REQ_OPEN) {
             if (u == null) { callJs("onFileOpened", ""); return; }

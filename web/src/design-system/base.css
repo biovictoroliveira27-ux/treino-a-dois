@@ -95,3 +95,5 @@ main.enter{animation:in .22s ease-out}@keyframes in{from{transform:translateX(14
 details.blk>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}details.blk>summary::-webkit-details-marker{display:none}details.blk>summary h4{margin:0}details.blk>summary svg{flex:none;transition:transform .18s}details.blk[open]>summary svg{transform:rotate(90deg)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles button{min-width:0}.tiles .g{min-width:0}.tiles b{overflow-wrap:anywhere;line-height:1.15}@media(max-width:375px){.tiles button{padding:8px;gap:6px}.tiles svg{width:42px;height:42px;flex:none}.tiles b{font-size:14px}}
 .half.off .trunc{line-height:1.3;flex:none}details.blk>summary h4{line-height:1.2}details.blk[open]>summary{margin-bottom:8px}
+.mark{flex:none}.shot{align-self:center;height:min(44vh,430px);border-radius:20px;overflow:hidden;background:var(--bg-surface-2)}.shot.story{aspect-ratio:9/16}.shot.feed{aspect-ratio:4/5}.shot img{width:100%;height:100%;object-fit:cover;display:block}.shot img[hidden]{display:none}
+.pm button{touch-action:manipulation}

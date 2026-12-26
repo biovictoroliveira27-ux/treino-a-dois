@@ -52,7 +52,7 @@ function daySheet() {
       ${hr ? `<p class="md row">${icon("heart", 18)}${hr} bpm</p>` : ""}${e.note ? `<p class="md">“${esc(e.note)}”</p>` : ""}
       ${s && sum(e.sets) ? `<button class="btn alt s" data-a="day-open" data-v="${e.id}">${openId === e.id ? "Esconder exercícios" : "Ver exercícios e cargas"}</button>${openId === e.id ? prList(s) + sessionDetail(s) : ""}` : ""}
       ${s === null ? `<p class="md sec">Os detalhes deste treino não estão neste celular. Conecte à internet para ver.</p>` : ""}
-      <button class="btn s alt" style="align-self:flex-start" data-a="day-menu" data-v="${e.id}">${icon("edit", 18)}Editar ou excluir</button></div>`;
+      <div class="row gap8">${s && sum(e.sets) ? `<button class="btn s alt g" data-a="sh-open" data-v="${e.id}">${icon("share", 18)}Compartilhar</button>` : ""}<button class="btn s alt ${s && sum(e.sets) ? "g" : ""}" data-a="day-menu" data-v="${e.id}">${icon("edit", 18)}Editar</button></div></div>`;
   }).join("") + `<button class="btn" data-a="day-add">${icon("plus")}${es.length ? "Adicionar outro neste dia" : "Marcar treino neste dia"}</button>`;
 }
 
