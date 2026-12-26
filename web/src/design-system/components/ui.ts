@@ -23,10 +23,11 @@ const I: Record<string, string> = {
 };
 export const icon = (n: string, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ""}</svg>`;
 export const trophy = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h4v3a5 5 0 0 1-4.600 5A5.500 5.500 0 0 1 13 16.900V19h3v2H8v-2h3v-2.100A5.500 5.500 0 0 1 7.600 13 5 5 0 0 1 3 8V5h4zm0 4H5v1a3 3 0 0 0 2 2.800zm10 0v3.800A3 3 0 0 0 19 8V7z"/></svg>`;
-/** A marca: uma anilha cortada ao meio, cujas metades deslizam e formam o S. Malha de 6 x 10 módulos (1 módulo = 36). `one` é o contorno único, para uma cor só. */
-export const MARK = { a: "M0 -180A108 108 0 0 0 0 36H1V-36H0A36 36 0 0 1 0 -108Z", b: "M0 -36A108 108 0 0 1 0 180V108A36 36 0 0 0 0 36Z", one: "M0 -180A108 108 0 0 0 0 36A36 36 0 0 1 0 108V180A108 108 0 0 0 0 -36A36 36 0 0 1 0 -108Z", h: 360 };
-export const mark = (h = 28) => `<svg class="mark" height="${h}" width="${Math.round(h * .6)}" viewBox="-108 -180 216 360" aria-hidden="true"><path fill="var(--ela-accent)" d="${MARK.a}"/><path fill="var(--ele-accent)" d="${MARK.b}"/></svg>`;
-export const logo = (s = 32) => `<svg width="${s}" height="${s}" viewBox="-256 -256 512 512" aria-hidden="true"><rect x="-256" y="-256" width="512" height="512" rx="116" fill="#0A665E"/><path fill="#FFFFFF" d="${MARK.a}"/><path fill="#FFA366" d="${MARK.b}"/></svg>`;
+/** A marca: uma anilha vista de frente, feita de duas peças iguais (uma é a outra girada 180°). O encontro delas desenha o S; no furo passa a barra. Módulo = 64. */
+export const MARK = { base: "M0 -189A189 189 0 0 0 0 189A189 189 0 0 0 0 -189ZM0 -33A33 33 0 0 1 0 33A33 33 0 0 1 0 -33Z", a: "M0 -192A192 192 0 0 0 0 192A128 128 0 0 0 0 -64V-32A32 32 0 0 1 0 32V64A128 128 0 0 1 0 -192Z", b: "M0 192A192 192 0 0 0 0 -192A128 128 0 0 0 0 64V32A32 32 0 0 1 0 -32V-64A128 128 0 0 1 0 192Z", one: "M0 192A192 192 0 0 0 0 -192A115 115 0 0 0 -13 37.263V29.24A32 32 0 0 1 -13 -29.24V-64H0A128 128 0 0 1 0 192ZM0 -192A192 192 0 0 0 0 192A115 115 0 0 0 13 -37.263V-29.24A32 32 0 0 1 13 29.24V64H0A128 128 0 0 1 0 -192Z", r: 192 };
+export const BRAND = { a: "#0A665E", b: "#FF9A5C", hole: "#FFF4EA" };
+export const mark = (h = 28) => `<svg class="mark" height="${h}" width="${h}" viewBox="-192 -192 384 384" aria-hidden="true"><path fill="#FF9A5C" d="${MARK.base}"/><path fill="#FF9A5C" d="${MARK.b}"/><path fill="#0A665E" d="${MARK.a}"/></svg>`;
+export const logo = (s = 32) => mark(s);
 
 export const tag = (p: Person, solid = false) => `<span class="tag ${p}${solid ? " solid" : ""}">${who(p)}</span>`;
 export const whoTag = (w: any) => w?.ela && w?.ele ? `${tag("ela")}${tag("ele")}` : w?.ela ? tag("ela") : w?.ele ? tag("ele") : "";

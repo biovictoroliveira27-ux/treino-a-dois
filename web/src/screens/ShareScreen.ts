@@ -15,7 +15,8 @@ type G = CanvasRenderingContext2D;
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 /** Texto que encolhe até caber na largura. */
 function T(g: G, t: string, x: number, y: number, s: number, o: { w?: string; st?: string; col?: string; al?: CanvasTextAlign; max?: number } = {}) { const { w = "700", st = "expanded", col = C.white, al = "left", max = W - 2 * x } = o; g.fillStyle = col; g.textAlign = al; for (; ; s -= 2) { g.font = `${w} ${st} ${s}px Archivo`; if (s < 24 || g.measureText(t).width <= max) break; } g.fillText(t, x, y); return g.measureText(t).width; }
-function mark(g: G, x: number, y: number, h: number, a: string, b: string) { const k = h / MARK.h; g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = a; if (a === b) g.fill(new Path2D(MARK.one)); else { g.fill(new Path2D(MARK.a)); g.fillStyle = b; g.fill(new Path2D(MARK.b)); } g.restore(); }
+/** A marca na imagem: uma cor só (`b` vazio) ou as duas peças. h = diâmetro. */
+function mark(g: G, x: number, y: number, h: number, a: string, b = "") { const k = h / (2 * MARK.r); g.save(); g.translate(x, y); g.scale(k, k); if (!b) { g.fillStyle = a; g.fill(new Path2D(MARK.one)); } else { g.fillStyle = b; g.fill(new Path2D(MARK.base)); g.fill(new Path2D(MARK.b)); g.fillStyle = a; g.fill(new Path2D(MARK.a)); } g.restore(); }
 export async function draw(d: ShareData, story: boolean, pic: HTMLImageElement | null): Promise<string> {
   const h = story ? 1920 : 1350, c = document.createElement("canvas"); c.width = W; c.height = h; const g = c.getContext("2d")!, both = d.who.length !== 1, solo = d.who[0];
   await Promise.all(["700 60px Archivo", "900 200px Archivo", "500 40px Archivo"].map(f => document.fonts.load(f)));
@@ -24,10 +25,11 @@ export async function draw(d: ShareData, story: boolean, pic: HTMLImageElement |
     const k = Math.max(W / pic.width, h / pic.height), w = pic.width * k, ph = pic.height * k; g.drawImage(pic, (W - w) / 2, (h - ph) / 2, w, ph);
     let gr = g.createLinearGradient(0, h * .24, 0, h); gr.addColorStop(0, "rgba(16,32,28,0)"); gr.addColorStop(.32, "rgba(16,32,28,.66)"); gr.addColorStop(.6, "rgba(16,32,28,.8)"); gr.addColorStop(1, "rgba(16,32,28,.94)"); g.fillStyle = gr; g.fillRect(0, 0, W, h);
     gr = g.createLinearGradient(0, 0, 0, h * .24); gr.addColorStop(0, "rgba(16,32,28,.7)"); gr.addColorStop(1, "rgba(16,32,28,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, h);
-  } else mark(g, W / 2, h / 2, h * (story ? 1.06 : 1.3), both ? C.ela : C[solo], both ? C.ele : solo === "ela" ? C.elaD : C.eleD);
+  } else { mark(g, W / 2, h / 2, h * (story ? 1.17 : 1.3), both ? C.ela : C[solo], both ? C.ele : solo === "ela" ? C.elaD : C.eleD); // Sem o furo aqui: ele cairia atrás do título
+    const hr = (h * (story ? 1.17 : 1.3)) / 12 + 3; for (const [col, s0] of [[both ? C.ele : solo === "ela" ? C.elaD : C.eleD, 1], [both ? C.ela : C[solo], -1]] as const) { g.fillStyle = col; g.beginPath(); g.arc(W / 2, h / 2, hr, s0 * Math.PI / 2, s0 * Math.PI * 1.5); g.fill(); } }
   // As bordas do Story ficam atrás dos botões do Instagram: o texto mora entre topo e base seguros
   const X = 84, top = story ? 262 : 84, base = h - (story ? 330 : 84);
-  mark(g, X + 27, top + 44, 88, C.white, C.white); T(g, "Spotter", X + 78, top + 61, 50, { w: "800" });
+  mark(g, X + 40, top + 44, 80, C.white); T(g, "Spotter", X + 98, top + 61, 50, { w: "800" });
   if (d.date.length > 7) T(g, `${+d.date.slice(8)} de ${MESES[+d.date.slice(5, 7) - 1]}`, W - X, top + 60, 38, { w: "500", st: "normal", al: "right", max: 420 });
   const n = d.stats.length, at = (i: number) => (n === 2 && i ? W / 2 + 44 : X + (i * (W - 2 * X)) / n), cw = (W - 2 * X) / n;
   d.stats.forEach(([a, b], i) => { T(g, a, at(i), base - 48, 112, { w: "900", st: "extra-condensed", max: cw - 24 }); T(g, b, at(i), base, 36, { w: "500", st: "normal", max: cw - 24 }); });
