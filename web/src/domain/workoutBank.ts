@@ -5,7 +5,7 @@ import { parseSeries } from "./progression";
 
 export type Where = "academia" | "halteres" | "corpo";
 export const WHERE: Record<Where, string> = { academia: "Academia completa", halteres: "Só halteres", corpo: "Sem aparelho" };
-export const GROUPS: Record<string, string> = { empurrar: "Peito e ombro", puxar: "Costas e bíceps", pernas: "Pernas", gluteo: "Glúteo", peito: "Peito", costas: "Costas", ombro: "Ombro", bracos: "Braços", core: "Core", superior: "Superiores", completo: "Corpo todo", gestacao: "Gestação" };
+export const GROUPS: Record<string, string> = { empurrar: "Peito e ombro", puxar: "Costas e bíceps", pernas: "Pernas", gluteo: "Glúteo", peito: "Peito", costas: "Costas", ombro: "Ombro", bracos: "Braços", core: "Core", superior: "Superiores", completo: "Full body", gestacao: "Gestação" };
 export interface Tpl { id: string; code: string; name: string; group: string; where: Where; focus: string; items: { ex: string; s: string; rest: number }[] }
 
 // id | código | nome | grupo | onde | foco | exercício séries×reps descanso; ...
@@ -46,11 +46,11 @@ core-lombar|C3|Core e lombar|core|corpo|Estabilidade para proteger a coluna|curl
 superior-forca|SF|Superiores pesado|superior|academia|Peito e costas com carga|supino-reto-barra 4x5-8 150;remada-curvada 4x6-8 120;desenvolvimento-halteres 3x8-10 90;puxada-supinada 3x8-10 90;rosca-direta-w 2x10 45;triceps-corda 2x12 45
 superior-volume|SV|Superiores em volume|superior|academia|Peito, costas, ombro e braços|supino-inclinado-halteres 3x10-12 75;puxada-frontal 3x10-12 75;peck-deck 3x12-15 45;remada-maquina 3x10-12 75;elevacao-lateral 3x15 45;rosca-martelo 2x12 45;triceps-frances-polia 2x12 45
 superior-halteres|SH|Superiores com halteres|superior|halteres|Peito, costas e ombro num canto só|supino-reto-halteres 4x10-12 75;remada-unilateral 4x10-12 60;desenvolvimento-arnold 3x10 75;crucifixo-invertido-halteres 3x15 45;rosca-alternada 2x12 45;triceps-frances-halter 2x12 45
-completo-a|F1|Corpo todo A|completo|academia|Agachar, empurrar e puxar|agachamento-livre 3x6-10 150;supino-reto-halteres 3x8-12 90;remada-baixa 3x10-12 75;mesa-flexora 3x10-12 60;elevacao-lateral 2x15 45;abdominal-polia 2x15 45
-completo-b|F2|Corpo todo B|completo|academia|Dobradiça, ombro e puxada|stiff-barra 3x8-10 120;desenvolvimento-maquina 3x10-12 75;puxada-triangulo 3x10-12 75;leg-press-45 3x12 90;crucifixo-cross 2x15 45;pallof 2x12 45
-completo-c|F3|Corpo todo C|completo|academia|Tudo em máquina e polia|leg-press-horizontal 3x12 75;supino-maquina 3x10-12 75;remada-articulada 3x10-12 75;cadeira-flexora 3x12 60;elevacao-lateral-maquina 2x15 45;triceps-corda 2x15 45;rosca-polia 2x15 45
-completo-halteres|FH|Corpo todo com halteres|completo|halteres|Hotel ou academia pequena|agachamento-goblet 3x12 60;supino-reto-halteres 3x10-12 60;remada-unilateral 3x12 60;stiff-halteres 3x12 60;desenvolvimento-halteres 2x12 60;prancha-frontal 2x40 30
-completo-corpo|FC|Corpo todo sem aparelho|completo|corpo|Quarto de hotel, parque ou sala|agachamento-peso-corpo 4x20 45;flexao-braco 4x8-15 60;afundo-estatico 3x12 45;superman 3x15 30;ponte-gluteo 3x20 30;prancha-frontal 3x40 30
+completo-a|F1|Full body A|completo|academia|Agachar, empurrar e puxar|agachamento-livre 3x6-10 150;supino-reto-halteres 3x8-12 90;remada-baixa 3x10-12 75;mesa-flexora 3x10-12 60;elevacao-lateral 2x15 45;abdominal-polia 2x15 45
+completo-b|F2|Full body B|completo|academia|Dobradiça, ombro e puxada|stiff-barra 3x8-10 120;desenvolvimento-maquina 3x10-12 75;puxada-triangulo 3x10-12 75;leg-press-45 3x12 90;crucifixo-cross 2x15 45;pallof 2x12 45
+completo-c|F3|Full body C|completo|academia|Tudo em máquina e polia|leg-press-horizontal 3x12 75;supino-maquina 3x10-12 75;remada-articulada 3x10-12 75;cadeira-flexora 3x12 60;elevacao-lateral-maquina 2x15 45;triceps-corda 2x15 45;rosca-polia 2x15 45
+completo-halteres|FH|Full body com halteres|completo|halteres|Hotel ou academia pequena|agachamento-goblet 3x12 60;supino-reto-halteres 3x10-12 60;remada-unilateral 3x12 60;stiff-halteres 3x12 60;desenvolvimento-halteres 2x12 60;prancha-frontal 2x40 30
+completo-corpo|FC|Full body sem aparelho|completo|corpo|Quarto de hotel, parque ou sala|agachamento-peso-corpo 4x20 45;flexao-braco 4x8-15 60;afundo-estatico 3x12 45;superman 3x15 30;ponte-gluteo 3x20 30;prancha-frontal 3x40 30
 rapido-20|R1|20 minutos, academia|completo|academia|Quatro exercícios e pronto|leg-press-45 3x12 60;supino-maquina 3x12 45;puxada-frontal 3x12 45;prancha-frontal 2x40 30
 rapido-corpo|R2|15 minutos em casa|completo|corpo|Circuito curto, pouco descanso|agachamento-peso-corpo 3x20 20;flexao-inclinada 3x12 20;ponte-gluteo 3x20 20;escalador 3x30 30
 condicionamento|CD|Condicionamento|completo|academia|Força com o coração acelerado|swing 4x15 45;agachamento-goblet 4x12 45;remada-unilateral 3x12 45;caminhada-fazendeiro 4x30 60;escalador 3x30 45
@@ -73,7 +73,7 @@ fita-suspensa|FS|Fita suspensa|completo|corpo|Peso do corpo com uma fita|remada-
 core-pe|C4|Core em pé|core|academia|Sem deitar no chão|pallof-cima 3x10 45;lenhador-alto 3x12 45;mala 3x30 45;abdominal-polia-pe 3x15 45;landmine-180 3x12 60
 gestacao-superior|G5|Gestação: superiores sentada|gestacao|academia|Costas, peito e ombro com apoio|supino-maquina-neutra 3x12 75;puxada-neutra-media 3x12 75;face-pull-sentado 2x15 60;desenvolvimento-maquina-neutra 2x12 75;rosca-simultanea-sentado 2x12 60
 gestacao-mobilidade|G6|Gestação: mobilidade e alívio|gestacao|corpo|Para dias de cansaço, sem carga|mobilidade-quadril-bola 2x12 30;inclinacao-pelvica 2x10 30;deslizar-parede 2x10 30;panturrilha-sentada-livre 2x20 30;tornozelo-circulos 2x12 30;postura-crianca 2x30 30
-gestacao-corpo|G1|Gestação: corpo todo|gestacao|academia|Sentada ou em pé, intensidade moderada|leg-press-horizontal 3x12-15 75;supino-maquina 3x12 75;remada-baixa 3x12 75;cadeira-flexora 2x15 60;elevacao-lateral-sentado 2x15 60;pallof 2x10 60
+gestacao-corpo|G1|Gestação: full body|gestacao|academia|Sentada ou em pé, intensidade moderada|leg-press-horizontal 3x12-15 75;supino-maquina 3x12 75;remada-baixa 3x12 75;cadeira-flexora 2x15 60;elevacao-lateral-sentado 2x15 60;pallof 2x10 60
 gestacao-inferior|G2|Gestação: pernas e glúteo|gestacao|academia|Estabilidade da pelve|agachamento-goblet 3x12 90;cadeira-abdutora 3x15 60;gluteo-polia 3x12 60;cadeira-extensora 2x15 60;panturrilha-em-pe 2x15 45
 gestacao-postura|G3|Gestação: costas e postura|gestacao|academia|Alivia ombros e parte alta das costas|puxada-triangulo 3x12 75;remada-maquina 3x12 75;face-pull 3x15 60;crucifixo-invertido-polia 2x15 60;anjo-parede 2x10 45;respiracao-diafragmatica 3x8 45
 gestacao-casa|G4|Gestação: em casa|gestacao|corpo|Cadeira, parede e elástico|agachamento-cadeira 3x12 60;flexao-parede 3x12 60;remada-elastico 3x15 60;concha 2x15 45;marcha-sentada 2x16 45;elevacao-assoalho 3x8 45
@@ -101,7 +101,7 @@ export const PROGRAMS: Program[] = [
   { id: "abc", name: "ABC clássico", days: "3 a 6 treinos na semana", text: "Peito, costas e pernas, um músculo por vez.", list: ["empurrar-volume", "puxar-volume", "pernas-forca"] },
   { id: "abcde", name: "ABCDE", days: "5 treinos na semana", text: "Um grupo por dia, com muito volume em cada um.", list: ["peito-foco", "costas-largura", "quadriceps-foco", "ombro-foco", "bracos-supersets"] },
   { id: "ul", name: "Superior e inferior", days: "4 treinos na semana", text: "Dois dias pesados e dois de volume.", list: ["superior-forca", "pernas-forca", "superior-volume", "pernas-maquinas"] },
-  { id: "full3", name: "Corpo todo", days: "2 a 3 treinos na semana", text: "Para semanas corridas: cada treino cobre tudo.", list: ["completo-a", "completo-b", "completo-c"] },
+  { id: "full3", name: "Full body", days: "2 a 3 treinos na semana", text: "Para semanas corridas: cada treino cobre tudo.", list: ["completo-a", "completo-b", "completo-c"] },
   { id: "gluteo4", name: "Glúteo e pernas", days: "4 treinos na semana", text: "Três dias de inferiores e um de superiores.", list: ["gluteo-forca", "superior-volume", "posterior-foco", "gluteo-isolado"] },
   { id: "halteres", name: "Só com halteres", days: "3 a 4 treinos na semana", text: "Peito, costas, pernas e corpo todo sem máquinas.", list: ["empurrar-halteres", "pernas-halteres", "puxar-halteres", "completo-halteres"] },
   { id: "viagem", name: "Viagem", days: "2 a 4 treinos na semana", text: "Sem academia: peso do corpo e um elástico.", list: ["completo-corpo", "empurrar-corpo", "pernas-corpo", "puxar-elastico"] },

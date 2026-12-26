@@ -84,3 +84,11 @@ describe("fases da gestação", () => {
   it("aplicar não altera o plano recebido", () => { const c = clone(base); applyPhase(base, 3); expect(base).toEqual(c); });
   it("contas de semana", () => { const r = { d: "2026-11-09", w: 4, dd: 0 }; expect(gestAge(r, "2026-12-25")).toMatchObject({ week: 10, day: 4 }); expect(weekStartDate(r, 13)).toBe("2027-01-11"); expect(weekStartDate(r, 28)).toBe("2027-04-26"); expect(phaseOf(12).n).toBe(1); expect(phaseOf(13).n).toBe(2); expect(phaseOf(27).n).toBe(3); expect(phaseOf(43).n).toBe(5); expect(PHASES.every((p, i) => !i || p.from === PHASES[i - 1].to + 1)).toBe(true); });
 });
+import { shareData, stem } from "../src/domain/share";
+describe("imagem do treino", () => {
+  const L = (ex: string, kg: number, r = 10) => ({ ex, u: "kg", s: { 0: { kg, r, ok: true }, 1: { kg, r, ok: true } } }) as any;
+  const s: any = { id: "x", dt: "2026-12-26", w: "dom", c: "FB1", n: "Fullbody 1", kind: "treino", src: "active", who: {}, items: [{ k: "0", n: "" }, { k: "1", n: "" }, { k: "2", n: "" }], sets: { ela: { 0: L("supino-maquina", 10), 1: L("cadeira-abdutora", 20) }, ele: { 0: L("supino-reto-barra", 50), 1: L("mesa-flexora", 30), 2: { ...L("rosca-direta-w", 0), s: {} } } }, prs: {} };
+  it("full body continua full body e o volume é a soma de peso × repetições", () => { const d = shareData(s, ["ela", "ele"], true); expect(d.title).toBe("Full body 1"); expect(d.vol).toBe(2 * 10 * (10 + 20 + 50 + 30)); expect(shareData(s, ["ela"], true).vol).toBe(600); expect(shareData(s, ["ela"], false).vol).toBe(0); });
+  it("mostra o que cada um fez: junta só o que tem nome em comum", () => { const d = shareData(s, ["ela", "ele"], true); expect(d.slabs.map(x => [x.n, x.who.join()])).toEqual([["Supino", "ela,ele"], ["Cadeira abdutora", "ela"], ["Mesa flexora", "ele"]]); expect(Object.keys(d.load)).toContain("peito"); });
+  it("empurrar e puxar viram músculo", () => { expect(shareData({ ...s, n: "C · Puxar" }, ["ele"], true).title).toBe("Costas e bíceps"); expect(stem("Leg press 45°", "Cadeira extensora")).toBe(""); });
+});

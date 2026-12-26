@@ -2,4 +2,7 @@
 <resources>
     <color name="abertura_bg">#E9EDEB</color>
     <bool name="abertura_clara">true</bool>
+    <color name="marca_barra">#24453D</color>
+    <color name="marca_sombra">#14211D</color>
+    <color name="marca_pega">#D9C3A6</color>
 </resources>
