@@ -15,7 +15,7 @@ type G = CanvasRenderingContext2D;
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 /** Texto que encolhe até caber na largura. */
 function T(g: G, t: string, x: number, y: number, s: number, o: { w?: string; st?: string; col?: string; al?: CanvasTextAlign; max?: number } = {}) { const { w = "700", st = "expanded", col = C.white, al = "left", max = W - 2 * x } = o; g.fillStyle = col; g.textAlign = al; for (; ; s -= 2) { g.font = `${w} ${st} ${s}px Archivo`; if (s < 24 || g.measureText(t).width <= max) break; } g.fillText(t, x, y); return g.measureText(t).width; }
-function mark(g: G, x: number, y: number, h: number, a: string, b: string) { const k = h / MARK.h; g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = a; g.fill(new Path2D(MARK.a)); g.fillStyle = b; g.fill(new Path2D(MARK.b)); g.restore(); }
+function mark(g: G, x: number, y: number, h: number, a: string, b: string) { const k = h / MARK.h; g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = a; if (a === b) g.fill(new Path2D(MARK.one)); else { g.fill(new Path2D(MARK.a)); g.fillStyle = b; g.fill(new Path2D(MARK.b)); } g.restore(); }
 export async function draw(d: ShareData, story: boolean, pic: HTMLImageElement | null): Promise<string> {
   const h = story ? 1920 : 1350, c = document.createElement("canvas"); c.width = W; c.height = h; const g = c.getContext("2d")!, both = d.who.length !== 1, solo = d.who[0];
   await Promise.all(["700 60px Archivo", "900 200px Archivo", "500 40px Archivo"].map(f => document.fonts.load(f)));

@@ -24,7 +24,7 @@ export function render(): string {
   return `<div class="row"><span class="avatar ${pr.role}" style="width:64px;height:64px;font-size:26px">${esc((app.me?.displayName || "?")[0])}</span><div class="g col" style="gap:2px"><h1 class="trunc" style="font-size:24px">${esc(app.me?.displayName || "")}</h1><span class="md sec trunc">${esc(app.me?.email || "")}</span></div></div>
   ${testMode() ? `<section class="col gap8"><p class="banner">Modo de teste: o que fizer aqui não vai para o histórico real.</p><button class="btn" data-a="leave-test">Sair do teste ou usar de verdade</button></section>` : ""}
   <section class="list">${row("casal", esc(couple))}${row("nuvem", esc(s.text))}${row("treino", "Descanso, som, vibração e sugestões")}${row("tema", { sistema: "Segue o celular", claro: "Claro", escuro: "Escuro" }[p.theme])}${row("relogio", "Enviar treinos e ver o último registro")}${row("dados", "Cópia de segurança, planilha e restauração")}</section>
-  <button class="btn danger" data-a="signout">Sair da conta</button><p class="sm sec" style="text-align:center">Spotter 5.3</p>`;
+  <button class="btn danger" data-a="signout">Sair da conta</button><p class="sm sec" style="text-align:center">Spotter 5.4</p>`;
 }
 const both = () => { refresh(); if (sheetOpen()) redraw(); };
 const flip = (k: "autoRest" | "sound" | "vibrate") => () => { prefs.set({ [k]: !prefs.get()[k] }); both(); };

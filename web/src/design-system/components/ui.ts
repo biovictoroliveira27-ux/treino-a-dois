@@ -23,10 +23,10 @@ const I: Record<string, string> = {
 };
 export const icon = (n: string, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ""}</svg>`;
 export const trophy = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h4v3a5 5 0 0 1-4.600 5A5.500 5.500 0 0 1 13 16.900V19h3v2H8v-2h3v-2.100A5.500 5.500 0 0 1 7.600 13 5 5 0 0 1 3 8V5h4zm0 4H5v1a3 3 0 0 0 2 2.800zm10 0v3.800A3 3 0 0 0 19 8V7z"/></svg>`;
-/** A marca: uma anilha cortada ao meio. As duas metades deslizam e formam o S de Spotter. */
-export const MARK = { a: "M0 -188.5A116 116 0 0 0 0 43.5V-43.5A29 29 0 0 1 0 -101.5Z", b: "M0 -43.5A116 116 0 0 1 0 188.5V101.5A29 29 0 0 0 0 43.5Z", h: 377 };
-export const mark = (h = 28) => `<svg class="mark" height="${h}" width="${Math.round(h * 0.615)}" viewBox="-116 -188.5 232 377" aria-hidden="true"><path fill="var(--ela-accent)" d="${MARK.a}"/><path fill="var(--ele-accent)" d="${MARK.b}"/></svg>`;
-export const logo = (s = 32) => `<svg width="${s}" height="${s}" viewBox="-256 -256 512 512" aria-hidden="true"><rect x="-256" y="-256" width="512" height="512" rx="116" fill="#10201C"/><path fill="#3DD6C6" d="${MARK.a}"/><path fill="#FF9654" d="${MARK.b}"/></svg>`;
+/** A marca: uma anilha cortada ao meio, cujas metades deslizam e formam o S. Malha de 6 x 10 módulos (1 módulo = 36). `one` é o contorno único, para uma cor só. */
+export const MARK = { a: "M0 -180A108 108 0 0 0 0 36H1V-36H0A36 36 0 0 1 0 -108Z", b: "M0 -36A108 108 0 0 1 0 180V108A36 36 0 0 0 0 36Z", one: "M0 -180A108 108 0 0 0 0 36A36 36 0 0 1 0 108V180A108 108 0 0 0 0 -36A36 36 0 0 1 0 -108Z", h: 360 };
+export const mark = (h = 28) => `<svg class="mark" height="${h}" width="${Math.round(h * .6)}" viewBox="-108 -180 216 360" aria-hidden="true"><path fill="var(--ela-accent)" d="${MARK.a}"/><path fill="var(--ele-accent)" d="${MARK.b}"/></svg>`;
+export const logo = (s = 32) => `<svg width="${s}" height="${s}" viewBox="-256 -256 512 512" aria-hidden="true"><rect x="-256" y="-256" width="512" height="512" rx="116" fill="#0A665E"/><path fill="#FFFFFF" d="${MARK.a}"/><path fill="#FFA366" d="${MARK.b}"/></svg>`;
 
 export const tag = (p: Person, solid = false) => `<span class="tag ${p}${solid ? " solid" : ""}">${who(p)}</span>`;
 export const whoTag = (w: any) => w?.ela && w?.ele ? `${tag("ela")}${tag("ele")}` : w?.ela ? tag("ela") : w?.ele ? tag("ele") : "";

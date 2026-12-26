@@ -7,6 +7,7 @@ import android.content.ContentValues;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
+import android.graphics.drawable.ColorDrawable;
 import android.media.ExifInterface;
 import android.provider.MediaStore;
 import android.os.VibrationEffect;
@@ -198,7 +199,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String version() { return "5.3"; }
+        public String version() { return "5.4"; }
 
         /** light = série, double = recorde, strong = fim do descanso */
         @JavascriptInterface
@@ -459,6 +460,7 @@ public class MainActivity extends Activity {
         int bar = night ? Color.parseColor("#0E1C18") : Color.parseColor("#E9EDEB");
         int nav = bar;
         if (web != null) web.setBackgroundColor(bar);
+        if (web != null) getWindow().setBackgroundDrawable(new ColorDrawable(bar));
         getWindow().setStatusBarColor(bar);
         getWindow().setNavigationBarColor(nav);
         View decor = getWindow().getDecorView();

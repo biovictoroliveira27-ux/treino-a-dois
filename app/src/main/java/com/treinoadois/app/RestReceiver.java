@@ -48,7 +48,7 @@ public class RestReceiver extends BroadcastReceiver {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(ctx, CHANNEL)
                 : new Notification.Builder(ctx);
-        b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        b.setSmallIcon(R.drawable.ic_aviso)
                 .setContentTitle("Descanso acabou")
                 .setContentText(ela ? "Hora da próxima série dela" : "Hora da próxima série dele")
                 .setCategory(Notification.CATEGORY_REMINDER)
