@@ -3,6 +3,5 @@
     <color name="abertura_bg">#0E1C18</color>
     <bool name="abertura_clara">false</bool>
     <color name="marca_barra">#FFF3E3</color>
-    <color name="marca_sombra">#D9C3A6</color>
-    <color name="marca_pega">#B79F80</color>
+    <color name="marca_sombra">#D9C4A8</color>
 </resources>

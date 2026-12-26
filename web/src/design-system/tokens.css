@@ -1,6 +1,6 @@
 /* Magnésio e borracha de academia; ela e ele são os dois lados da mesma barra. */
 :root{
-  --mk:#24453D;--mk-s:#14211D;--mk-g:#D9C3A6;--bg-canvas:#E9EDEB;--bg-surface:#FFFFFF;--bg-surface-2:#DCE2DF;--text-primary:#10201C;--text-secondary:#475650;--line:#C3CCC8;
+  --mk:#1D3A33;--mk-s:#0C1613;--bg-canvas:#E9EDEB;--bg-surface:#FFFFFF;--bg-surface-2:#DCE2DF;--text-primary:#10201C;--text-secondary:#475650;--line:#C3CCC8;
   --field:#10201C;--field-2:#1D322C;--on-field:#F1F6F4;--on-field-2:#A9BBB4;
   --ela-accent:#0A665E;--ela-surface:#CFE6E2;--ela-on-accent:#FFFFFF;--ela-field:#0A665E;--ela-deep:#07504A;
   --ele-accent:#A03F06;--ele-surface:#F6DDCD;--ele-on-accent:#FFFFFF;--ele-field:#A84408;--ele-deep:#873504;
@@ -8,7 +8,7 @@
   --face:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light
 }
 :root[data-dark]{
-  --mk:#FFF3E3;--mk-s:#D9C3A6;--mk-g:#B79F80;--bg-canvas:#0E1C18;--bg-surface:#162922;--bg-surface-2:#20372F;--text-primary:#EDF4F1;--text-secondary:#A6B8B0;--line:#2E463D;
+  --mk:#FFF3E3;--mk-s:#D9C4A8;--bg-canvas:#0E1C18;--bg-surface:#162922;--bg-surface-2:#20372F;--text-primary:#EDF4F1;--text-secondary:#A6B8B0;--line:#2E463D;
   --field:#1A3029;--field-2:#274339;
   --ela-accent:#3DD6C6;--ela-surface:#0F3A35;--ela-on-accent:#04201C;--ele-accent:#FF9654;--ele-surface:#43230F;--ele-on-accent:#251004;
   --gold-text:#F5C451;--gold-surface:#3A2F10;--success:#4ADE80;--on-success:#04190C;--danger:#FF8A8A;--scrim:rgba(0,0,0,.7);color-scheme:dark
