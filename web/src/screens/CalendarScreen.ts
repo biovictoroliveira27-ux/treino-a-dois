@@ -4,7 +4,7 @@ import { today, parse, ymd, MESES, DIAS, cap, P, Person, who, durText, fmt, num,
 import { dayMark, range, monthRange, streak, dayEntries, bestMonth, dates } from "../domain/calendar";
 import { esc, icon, on, run, sheet, head, chip, trophy, closeSheet, closeAll, confirm, toast, val, redraw, whoTag, empty, redrawKey } from "../design-system/components/ui";
 import { Session, ExLog, countSets } from "../domain/session";
-import { fullTitle, Workout } from "../domain/plan";
+import { fullTitle, shortTitle, Workout } from "../domain/plan";
 import { getEx } from "../domain/exerciseLibrary";
 import { lastEntry, unpack } from "../domain/progression";
 import { entryTitle, sessionDetail, prList, sum } from "./shared";
@@ -32,7 +32,7 @@ function month(cal: any, t: string) {
 function monthSheet() {
   const cal = calendarRepo.cal(), t = today(), r = range(cal, ...monthRange(ym)), by = Object.values(r.by).sort((x, z) => z.count - x.count), plan = plansRepo.active(), max = Math.max(1, ...by.map(x => x.count));
   const miss = ym === t.slice(0, 7) && r.sessions >= plan.workouts.length ? plan.workouts.filter(w => !r.by[w.id]) : [];
-  return `${head(cap(MESES[+ym.slice(5) - 1]), "Quantas vezes cada treino foi feito")}${by.length ? by.map(x => `<div class="row"><span class="num" style="font-size:34px;width:34px">${x.count}</span><div class="g col"><span class="b">${esc(x.n.replace(/^[A-Z]\s*·\s*/, ""))}</span><div class="bar"><i style="width:${(x.count / max) * 100}%"></i></div></div></div>`).join("") : empty(ym === t.slice(0, 7) ? "Nenhum treino neste mês. Toque num dia para marcar um que já fizeram." : "Nenhum treino neste mês.")}${miss.length ? `<p class="banner">Ainda não apareceu neste mês: ${miss.map(w => esc(fullTitle(w))).join(", ")}.</p>` : ""}`;
+  return `${head(cap(MESES[+ym.slice(5) - 1]), "Quantas vezes cada treino foi feito")}${by.length ? by.map(x => `<div class="row"><span class="num" style="font-size:34px;width:34px">${x.count}</span><div class="g col"><span class="b">${esc(shortTitle({ title: x.n }))}</span><div class="bar"><i style="width:${(x.count / max) * 100}%"></i></div></div></div>`).join("") : empty(ym === t.slice(0, 7) ? "Nenhum treino neste mês. Toque num dia para marcar um que já fizeram." : "Nenhum treino neste mês.")}${miss.length ? `<p class="banner">Ainda não apareceu neste mês: ${miss.map(w => esc(fullTitle(w))).join(", ")}.</p>` : ""}`;
 }
 function year(cal: any, y: string, t: string) {
   const r = range(cal, y + "-01-01", y + "-12-31"), bm = bestMonth(cal, y), days = filter === "casal" ? r.days : r[filter];

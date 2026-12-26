@@ -40,8 +40,10 @@ export const series = (o: Pres) => parseSeries(o.s);
 export const isFit = (o?: Pres) => !!o && o.rest === 0;
 export const metaText = (o: Pres) => o.s;
 export const itemName = (it: Item, p?: Person) => p && it[p] ? getEx(it[p]!.ex).name : it.n;
-export const shortTitle = (w: { title: string }) => w.title.replace(/^[A-Z]\s*·\s*/, "");
-export const fullTitle = (w: { code: string; title: string }) => (/^[A-Z]\s*·/.test(w.title) ? w.title : `${w.code} · ${w.title}`);
+/** Os treinos têm nome de músculo. Planos e registros antigos guardam "Empurrar" e "Puxar": só a exibição muda. */
+export const named = (t: string) => (t || "").replace(/\bEmpurrar\b/g, "Peito e ombro").replace(/\bPuxar\b/g, "Costas e bíceps");
+export const shortTitle = (w: { title: string }) => named(w.title).replace(/^[A-Z]\s*·\s*/, "");
+export const fullTitle = (w: { code: string; title: string }) => (/^[A-Z]\s*·/.test(w.title) ? named(w.title) : `${w.code} · ${named(w.title)}`);
 export const newItem = (ex: Exercise, persons: Person[] = P): Item => {
   const nk = !(ex.unit === "kg" || ex.unit === "br"), it: Item = { k: `${slug(ex.name).slice(0, 24)}-${uid()}`, n: ex.name };
   persons.forEach(p => { it[p] = { ex: ex.id, s: nk && ex.unit === "s" ? "3 × 30" : "3 × 12", rest: 60, t: "", nk, mu: (nk ? ex.unit : "reps") as any }; });

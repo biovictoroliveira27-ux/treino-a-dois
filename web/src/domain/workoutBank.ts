@@ -5,21 +5,21 @@ import { parseSeries } from "./progression";
 
 export type Where = "academia" | "halteres" | "corpo";
 export const WHERE: Record<Where, string> = { academia: "Academia completa", halteres: "Só halteres", corpo: "Sem aparelho" };
-export const GROUPS: Record<string, string> = { empurrar: "Empurrar", puxar: "Puxar", pernas: "Pernas", gluteo: "Glúteo", peito: "Peito", costas: "Costas", ombro: "Ombro", bracos: "Braços", core: "Core", superior: "Superiores", completo: "Corpo todo", gestacao: "Gestação" };
+export const GROUPS: Record<string, string> = { empurrar: "Peito e ombro", puxar: "Costas e bíceps", pernas: "Pernas", gluteo: "Glúteo", peito: "Peito", costas: "Costas", ombro: "Ombro", bracos: "Braços", core: "Core", superior: "Superiores", completo: "Corpo todo", gestacao: "Gestação" };
 export interface Tpl { id: string; code: string; name: string; group: string; where: Where; focus: string; items: { ex: string; s: string; rest: number }[] }
 
 // id | código | nome | grupo | onde | foco | exercício séries×reps descanso; ...
 const RAW = `
-empurrar-forca|EF|Empurrar pesado|empurrar|academia|Supino e desenvolvimento com carga alta|supino-reto-barra 4x5-8 150;desenvolvimento-barra 3x6-8 120;supino-inclinado-halteres 3x8-10 90;elevacao-lateral 3x12-15 60;triceps-testa 3x8-12 75
-empurrar-volume|EV|Empurrar em volume|empurrar|academia|Peito, ombro e tríceps com mais repetições|supino-inclinado-halteres 4x8-12 90;supino-maquina 3x10-12 75;crucifixo-cross 3x12-15 60;elevacao-lateral-polia 4x12-15 45;triceps-corda 3x12-15 45;triceps-frances-polia 3x12-15 45
-empurrar-maquinas|EM|Empurrar nas máquinas|empurrar|academia|Tudo guiado, bom para dia cansado|supino-maquina 3x10-12 75;supino-inclinado-maquina 3x10-12 75;peck-deck 3x12-15 60;desenvolvimento-maquina 3x10-12 75;elevacao-lateral-maquina 3x12-15 45;triceps-maquina 3x12-15 45
-empurrar-halteres|EH|Empurrar com halteres|empurrar|halteres|Só um par de halteres e um banco|supino-reto-halteres 4x8-12 90;supino-inclinado-halteres 3x8-12 90;desenvolvimento-halteres 3x8-12 75;elevacao-lateral 3x12-15 45;triceps-frances-halter 3x10-12 60
-empurrar-corpo|EC|Empurrar sem aparelho|empurrar|corpo|Flexões em ângulos diferentes|flexao-braco 4x8-15 75;flexao-inclinada 3x12-15 60;flexao-pike 3x6-10 75;flexao-fechada 3x8-12 60;prancha-toque 3x16 45
-puxar-forca|PF|Puxar pesado|puxar|academia|Barra fixa e remada curvada|barra-fixa 4x5-8 150;remada-curvada 4x6-8 120;puxada-triangulo 3x8-10 90;face-pull 3x15 45;rosca-direta-barra 3x8-10 75
-puxar-volume|PV|Puxar em volume|puxar|academia|Costas e bíceps com mais repetições|puxada-frontal 4x10-12 75;remada-baixa 4x10-12 75;pullover-polia 3x12-15 60;crucifixo-invertido 3x15 45;rosca-inclinada 3x10-12 60;rosca-martelo-corda 3x12-15 45
-puxar-maquinas|PM|Puxar nas máquinas|puxar|academia|Peito apoiado, lombar descansada|puxada-articulada 3x10-12 75;remada-maquina 3x10-12 75;remada-articulada 3x10-12 75;crucifixo-invertido 3x12-15 45;rosca-scott 3x10-12 60;rosca-maquina 2x12-15 45
-puxar-halteres|PH|Puxar com halteres|puxar|halteres|Remadas e roscas com um par de halteres|remada-unilateral 4x8-12 75;remada-halteres-apoiada 3x10-12 75;crucifixo-invertido-halteres 3x12-15 45;encolhimento 3x12-15 45;rosca-alternada 3x10-12 60;rosca-martelo 3x10-12 45
-puxar-elastico|PE|Puxar com elástico|puxar|corpo|Cabe na mala: só um elástico|puxada-elastico 3x12-15 60;remada-elastico 4x12-15 60;puxar-elastico 3x15-20 45;face-pull-elastico 3x15 45;rosca-elastico 3x15 45
+empurrar-forca|PO1|Peito e ombro pesado|empurrar|academia|Supino e desenvolvimento com carga alta|supino-reto-barra 4x5-8 150;desenvolvimento-barra 3x6-8 120;supino-inclinado-halteres 3x8-10 90;elevacao-lateral 3x12-15 60;triceps-testa 3x8-12 75
+empurrar-volume|PO2|Peito e ombro em volume|empurrar|academia|Peito, ombro e tríceps com mais repetições|supino-inclinado-halteres 4x8-12 90;supino-maquina 3x10-12 75;crucifixo-cross 3x12-15 60;elevacao-lateral-polia 4x12-15 45;triceps-corda 3x12-15 45;triceps-frances-polia 3x12-15 45
+empurrar-maquinas|PO3|Peito e ombro nas máquinas|empurrar|academia|Tudo guiado, bom para dia cansado|supino-maquina 3x10-12 75;supino-inclinado-maquina 3x10-12 75;peck-deck 3x12-15 60;desenvolvimento-maquina 3x10-12 75;elevacao-lateral-maquina 3x12-15 45;triceps-maquina 3x12-15 45
+empurrar-halteres|PO4|Peito e ombro com halteres|empurrar|halteres|Só um par de halteres e um banco|supino-reto-halteres 4x8-12 90;supino-inclinado-halteres 3x8-12 90;desenvolvimento-halteres 3x8-12 75;elevacao-lateral 3x12-15 45;triceps-frances-halter 3x10-12 60
+empurrar-corpo|PO5|Peito e ombro sem aparelho|empurrar|corpo|Flexões em ângulos diferentes|flexao-braco 4x8-15 75;flexao-inclinada 3x12-15 60;flexao-pike 3x6-10 75;flexao-fechada 3x8-12 60;prancha-toque 3x16 45
+puxar-forca|CB1|Costas e bíceps pesado|puxar|academia|Barra fixa e remada curvada|barra-fixa 4x5-8 150;remada-curvada 4x6-8 120;puxada-triangulo 3x8-10 90;face-pull 3x15 45;rosca-direta-barra 3x8-10 75
+puxar-volume|CB2|Costas e bíceps em volume|puxar|academia|Costas e bíceps com mais repetições|puxada-frontal 4x10-12 75;remada-baixa 4x10-12 75;pullover-polia 3x12-15 60;crucifixo-invertido 3x15 45;rosca-inclinada 3x10-12 60;rosca-martelo-corda 3x12-15 45
+puxar-maquinas|CB3|Costas e bíceps nas máquinas|puxar|academia|Peito apoiado, lombar descansada|puxada-articulada 3x10-12 75;remada-maquina 3x10-12 75;remada-articulada 3x10-12 75;crucifixo-invertido 3x12-15 45;rosca-scott 3x10-12 60;rosca-maquina 2x12-15 45
+puxar-halteres|CB4|Costas e bíceps com halteres|puxar|halteres|Remadas e roscas com um par de halteres|remada-unilateral 4x8-12 75;remada-halteres-apoiada 3x10-12 75;crucifixo-invertido-halteres 3x12-15 45;encolhimento 3x12-15 45;rosca-alternada 3x10-12 60;rosca-martelo 3x10-12 45
+puxar-elastico|CB5|Costas e bíceps com elástico|puxar|corpo|Cabe na mala: só um elástico|puxada-elastico 3x12-15 60;remada-elastico 4x12-15 60;puxar-elastico 3x15-20 45;face-pull-elastico 3x15 45;rosca-elastico 3x15 45
 pernas-forca|LF|Pernas pesado|pernas|academia|Agachamento e stiff com carga alta|agachamento-livre 4x5-8 180;stiff-barra 3x6-8 150;leg-press-45 3x8-10 120;mesa-flexora 3x8-10 75;panturrilha-em-pe 4x8-12 60
 quadriceps-foco|Q|Quadríceps em foco|pernas|academia|Frente da coxa do começo ao fim|agachamento-hack 4x8-10 120;leg-pes-baixos 3x10-12 90;afundo-bulgaro 3x8-10 90;cadeira-extensora 4x12-15 60;panturrilha-sentado 3x12-15 45
 posterior-foco|PC|Posterior em foco|pernas|academia|Parte de trás da coxa e glúteo|stiff-barra 4x8-10 120;mesa-flexora 4x10-12 75;stiff-unilateral 3x10 75;flexora-em-pe 3x12-15 45;hiperextensao 3x12-15 60
@@ -43,7 +43,7 @@ bracos-halteres|BH|Braços com halteres|bracos|halteres|Um par de halteres resol
 core-forca|C1|Core forte|core|academia|Anti-rotação e carga|pallof 3x12 45;abdominal-polia 4x10-15 60;mala 3x30 60;prancha-lateral 3x30 30;abdominal-barra 3x10-15 60
 core-chao|C2|Core no chão|core|corpo|15 minutos num tapete|dead-bug 3x10 30;prancha-frontal 3x40 30;bird-dog 3x10 30;abdominal-bicicleta 3x20 30;hollow 3x20 30
 core-lombar|C3|Core e lombar|core|corpo|Estabilidade para proteger a coluna|curl-up-mcgill 3x8 30;prancha-lateral 3x25 30;bird-dog 3x8 30;superman 3x12 30;gato-camelo 2x8 20
-superior-forca|SF|Superiores pesado|superior|academia|Empurrar e puxar com carga|supino-reto-barra 4x5-8 150;remada-curvada 4x6-8 120;desenvolvimento-halteres 3x8-10 90;puxada-supinada 3x8-10 90;rosca-direta-w 2x10 45;triceps-corda 2x12 45
+superior-forca|SF|Superiores pesado|superior|academia|Peito e costas com carga|supino-reto-barra 4x5-8 150;remada-curvada 4x6-8 120;desenvolvimento-halteres 3x8-10 90;puxada-supinada 3x8-10 90;rosca-direta-w 2x10 45;triceps-corda 2x12 45
 superior-volume|SV|Superiores em volume|superior|academia|Peito, costas, ombro e braços|supino-inclinado-halteres 3x10-12 75;puxada-frontal 3x10-12 75;peck-deck 3x12-15 45;remada-maquina 3x10-12 75;elevacao-lateral 3x15 45;rosca-martelo 2x12 45;triceps-frances-polia 2x12 45
 superior-halteres|SH|Superiores com halteres|superior|halteres|Peito, costas e ombro num canto só|supino-reto-halteres 4x10-12 75;remada-unilateral 4x10-12 60;desenvolvimento-arnold 3x10 75;crucifixo-invertido-halteres 3x15 45;rosca-alternada 2x12 45;triceps-frances-halter 2x12 45
 completo-a|F1|Corpo todo A|completo|academia|Agachar, empurrar e puxar|agachamento-livre 3x6-10 150;supino-reto-halteres 3x8-12 90;remada-baixa 3x10-12 75;mesa-flexora 3x10-12 60;elevacao-lateral 2x15 45;abdominal-polia 2x15 45
@@ -98,12 +98,12 @@ export const muscleLoad = (w: { items: Item[] }, ps: Person[] = P) => { const m:
 
 export interface Program { id: string; name: string; days: string; text: string; list: string[] }
 export const PROGRAMS: Program[] = [
-  { id: "abc", name: "ABC clássico", days: "3 a 6 treinos na semana", text: "Empurrar, puxar e pernas, um músculo por vez.", list: ["empurrar-volume", "puxar-volume", "pernas-forca"] },
+  { id: "abc", name: "ABC clássico", days: "3 a 6 treinos na semana", text: "Peito, costas e pernas, um músculo por vez.", list: ["empurrar-volume", "puxar-volume", "pernas-forca"] },
   { id: "abcde", name: "ABCDE", days: "5 treinos na semana", text: "Um grupo por dia, com muito volume em cada um.", list: ["peito-foco", "costas-largura", "quadriceps-foco", "ombro-foco", "bracos-supersets"] },
   { id: "ul", name: "Superior e inferior", days: "4 treinos na semana", text: "Dois dias pesados e dois de volume.", list: ["superior-forca", "pernas-forca", "superior-volume", "pernas-maquinas"] },
   { id: "full3", name: "Corpo todo", days: "2 a 3 treinos na semana", text: "Para semanas corridas: cada treino cobre tudo.", list: ["completo-a", "completo-b", "completo-c"] },
   { id: "gluteo4", name: "Glúteo e pernas", days: "4 treinos na semana", text: "Três dias de inferiores e um de superiores.", list: ["gluteo-forca", "superior-volume", "posterior-foco", "gluteo-isolado"] },
-  { id: "halteres", name: "Só com halteres", days: "3 a 4 treinos na semana", text: "Empurrar, puxar, pernas e corpo todo sem máquinas.", list: ["empurrar-halteres", "pernas-halteres", "puxar-halteres", "completo-halteres"] },
+  { id: "halteres", name: "Só com halteres", days: "3 a 4 treinos na semana", text: "Peito, costas, pernas e corpo todo sem máquinas.", list: ["empurrar-halteres", "pernas-halteres", "puxar-halteres", "completo-halteres"] },
   { id: "viagem", name: "Viagem", days: "2 a 4 treinos na semana", text: "Sem academia: peso do corpo e um elástico.", list: ["completo-corpo", "empurrar-corpo", "pernas-corpo", "puxar-elastico"] },
   { id: "maquinas", name: "Semana leve", days: "3 treinos na semana", text: "Tudo em máquina, para recuperar sem parar.", list: ["empurrar-maquinas", "pernas-maquinas", "puxar-maquinas"] },
   { id: "gestacao", name: "Gestação a dois", days: "3 treinos na semana", text: "Moderado, sentada ou em pé, para fazerem juntos.", list: ["gestacao-corpo", "gestacao-inferior", "gestacao-postura"] }

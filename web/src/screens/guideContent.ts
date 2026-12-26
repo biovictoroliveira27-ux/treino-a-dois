@@ -54,7 +54,7 @@ export const LOGICA = `<div class="sec">
         <li><b>Cada músculo é treinado 2× por semana</b>, a frequência que melhor funciona para hipertrofia e para manter massa magra no emagrecimento.</li>
         <li><b>Nenhum músculo é treinado pesado dois dias seguidos.</b> O Fullbody 1 (dom) pula costas, treinadas no sábado. O Fullbody 2 (seg) pula peito, treinado no domingo.</li>
         <li><b>Pernas em dom e seg têm padrões diferentes:</b> domingo é quadril (stiff, flexora); segunda é joelho (hack, agachamento sumô). Isso permite recuperar um enquanto treina o outro.</li>
-        <li><b>Quinta abre com empurrar e as pernas pesadas ficam na sexta</b>, 4 dias depois das pernas de segunda, com recuperação completa.</li>
+        <li><b>Quinta abre com peito e ombro e as pernas pesadas ficam na sexta</b>, 4 dias depois das pernas de segunda, com recuperação completa.</li>
       </ul></div>
     <div class="blk"><h4>Como treinar juntos</h4>
       <ul>
